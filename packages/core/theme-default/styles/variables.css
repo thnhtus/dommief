@@ -112,6 +112,12 @@ img { max-width: 100%; height: auto; }
 .dommief-container--warning { border-color: var(--dm-c-warning); background: color-mix(in srgb, var(--dm-c-warning) 8%, transparent); }
 .dommief-container--error { border-color: var(--dm-c-error); background: color-mix(in srgb, var(--dm-c-error) 8%, transparent); }
 
+/* DemoCard (DM-930/931): composition wrapper for grouped demos. */
+.dommief-demo-card { margin: var(--dm-space-5) 0; padding: var(--dm-space-5); border: 1px solid var(--dm-c-border); border-radius: var(--dm-radius); background: var(--dm-c-bg-subtle); }
+.dommief-demo-card__title { margin: 0 0 var(--dm-space-2); font-size: 1.05rem; font-weight: 650; color: var(--dm-c-text); }
+.dommief-demo-card__desc { margin: 0 0 var(--dm-space-4); color: var(--dm-c-text-secondary); font-size: 0.95rem; line-height: 1.5; }
+.dommief-demo-card__body { display: grid; gap: var(--dm-space-4); }
+
 /* Demo component (DM-702): card with separated toolbar + preview. */
 .dommief-demo { margin: var(--dm-space-4) 0; border: 1px solid var(--dm-c-border); border-radius: var(--dm-radius); overflow: hidden; background: var(--dm-c-bg); }
 .dommief-demo__title { margin: 0; padding: var(--dm-space-2) var(--dm-space-4); font-size: 0.9rem; font-weight: 600; border-bottom: 1px solid var(--dm-c-border-light); background: var(--dm-c-bg-subtle); color: var(--dm-c-text); }

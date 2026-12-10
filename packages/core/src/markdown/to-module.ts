@@ -33,7 +33,10 @@ export function toModule(hast: any, meta: { frontmatter: unknown; toc: unknown; 
     body = body.split(`src="${im.name}"`).join(`src={__dmImg${i}}`);
     return `import __dmImg${i} from ${JSON.stringify(im.specifier)};\n`;
   }).join('');
-  const used = ['DomDemo', 'DumiDemo', 'DomApi', 'DumiApi'].filter((n) => new RegExp(`<${n}[\\s/>]`).test(body));
+  for (const n of ['DemoCard']) {
+    body = body.replaceAll(`<${n.toLowerCase()}`, `<${n}`).replaceAll(`</${n.toLowerCase()}`, `</${n}`);
+  }
+  const used = ['DomDemo', 'DumiDemo', 'DomApi', 'DumiApi', 'DemoCard'].filter((n) => new RegExp(`<${n}[\\s/>]`).test(body));
   const clientNames = [...used];
   if (demos.length) clientNames.push('registerDemo');
   const clientImport = clientNames.length ? `import { ${Array.from(new Set(clientNames)).join(', ')} } from '${CLIENT_MODULE}';\n` : '';

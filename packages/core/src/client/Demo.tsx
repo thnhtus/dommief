@@ -75,5 +75,29 @@ export function DomDemo({ id, source, title, locale }: DemoProps) {
   );
 }
 
+
+export interface DemoCardProps {
+  /** Tiêu đề nhóm demo. */
+  title?: string;
+  /** Mô tả ngắn dưới tiêu đề. */
+  description?: string;
+  children?: React.ReactNode;
+}
+
+/**
+ * DM-930/931: nhóm nhiều demo dưới một card. Chỉ là composition (không iframe/sandbox):
+ * nội dung con (DomDemo) vẫn render/hành xử như cũ; Docs preset cũ không dùng component này
+ * nên markup mặc định của một demo đơn không đổi.
+ */
+export function DemoCard({ title, description, children }: DemoCardProps) {
+  return (
+    <section className="dommief-demo-card">
+      {title ? <h3 className="dommief-demo-card__title">{title}</h3> : null}
+      {description ? <p className="dommief-demo-card__desc">{description}</p> : null}
+      <div className="dommief-demo-card__body">{children}</div>
+    </section>
+  );
+}
+
 /** @deprecated Use DomDemo */
 export const DumiDemo = DomDemo;

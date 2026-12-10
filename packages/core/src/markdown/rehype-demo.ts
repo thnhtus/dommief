@@ -103,6 +103,12 @@ export function rehypeDemo() {
     visit(tree, 'element', (node: any, index: number | undefined, parent: any) => {
       if (!parent || typeof index !== 'number') return;
 
+      // DM-930: HTML lowercases custom tags, normalize <DemoCard>/<demo-card> back to component.
+      if (node.tagName === 'democard' || node.tagName === 'demo-card') {
+        node.tagName = 'DemoCard';
+        return;
+      }
+
       // <code src="./Foo.tsx"> form
       if (node.tagName === 'code' && node.properties?.src) {
         parent.children[index] = handleCodeSrc(node, filePath, demos, warnings, locale);
