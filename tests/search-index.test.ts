@@ -50,3 +50,25 @@ describe('tokenizer (#14)', () => {
     expect(ms.search('da nang').length).toBe(1);
   });
 });
+
+describe('DM-942-prep: evidence — title-only query currently matches every fragment of a section', () => {
+  it('reproduces the duplicate hit debt', async () => {
+    const md = '# Deployment Guide\n\nFirst paragraph here.\n\nSecond paragraph here.\n';
+    const meta = (await transformMarkdown(md, 'g.md')).meta;
+    const res: any = await buildSearchIndex({
+      routes: [{ id: 'g', path: '/g', file: 'g.md' } as any],
+      loadPageMeta: async () => meta,
+      config: { locales: [{ id: 'en-US', name: 'English', base: '/', suffix: '' }] },
+    });
+    const { createMiniSearchConfig, SEARCH_FIELDS, SEARCH_STORE_FIELDS } = await import('../packages/core/src/search-config.ts');
+    const ms = MiniSearch.loadJSON(JSON.stringify(res.locales['en-US']), {
+      fields: [...SEARCH_FIELDS], storeFields: [...SEARCH_STORE_FIELDS], ...createMiniSearchConfig(),
+    } as any);
+    // Title "Deployment Guide" matches every fragment doc of the page (pageTitle/sectionTitle are in SEARCH_FIELDS).
+    const titleHits = ms.search('Deployment Guide');
+    console.log('title-only hits:', titleHits.length, titleHits.map((h: any) => h.id));
+    const contentHits = ms.search('First paragraph');
+    console.log('content hits:', contentHits.length, contentHits.map((h: any) => h.id));
+    expect(contentHits.length).toBeGreaterThan(0);
+  });
+});

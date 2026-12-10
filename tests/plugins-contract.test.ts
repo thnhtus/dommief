@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { createPluginHost, definePlugin, registerPlugin, PluginHookHost } from '../packages/core/src/plugins.ts';
+import type { Route } from '../packages/core/src/types.ts';
+
+const route = (id: string, path = `/${id}`): Route => ({ id, path, file: `/docs/${id}.md` });
+
+describe('plugins contract (DM-934/936)', () => {
+  it('runs hooks in registration order and chains modifyRoutes/modifyConfig', async () => {
+    const calls: string[] = [];
+    const host = createPluginHost([
+      definePlugin({
+        name: 'a',
+        modifyConfig: (c: any) => ({ ...c, a: true, order: [...(c.order ?? []), 'a'] }),
+        modifyRoutes: (routes) => { calls.push('a.routes'); return [...routes, route('a')]; },
+        addRemarkPlugins: () => { calls.push('a.remark'); return ['ra']; },
+        addRehypePlugins: () => ['ha'],
+        addHtmlHeadTags: () => '<meta name="a">',
+        onBuildEnd: async () => { calls.push('a.build'); },
+      }),
+      definePlugin({
+        name: 'b',
+        modifyConfig: (c: any) => ({ ...c, b: true, order: [...(c.order ?? []), 'b'] }),
+        modifyRoutes: (routes) => { calls.push('b.routes'); return routes.filter((r) => r.id !== 'drop'); },
+        addRemarkPlugins: () => ['rb'],
+        addRehypePlugins: () => ['hb1', 'hb2'],
+        addHtmlHeadTags: () => ['<meta name="b1">', '<meta name="b2">'],
+        onBuildEnd: () => { calls.push('b.build'); },
+      }),
+    ]);
+
+    expect(host.applyModifyConfig({ order: [] })).toEqual({ order: ['a', 'b'], a: true, b: true });
+    expect(host.applyModifyRoutes([route('drop'), route('keep')]).map((r) => r.id)).toEqual(['keep', 'a']);
+    expect(calls).toEqual(['a.routes', 'b.routes']);
+
+    expect(host.collectRemarkPlugins()).toEqual(['ra', 'rb']);
+    expect(host.collectRehypePlugins()).toEqual(['ha', 'hb1', 'hb2']);
+    expect(host.collectHtmlHeadTags()).toEqual(['<meta name="a">', '<meta name="b1">', '<meta name="b2">']);
+
+    await host.runBuildEnd({ config: {} as any, outDir: '/out', routes: [] });
+    expect(calls).toEqual(['a.routes', 'b.routes', 'a.remark', 'a.build', 'b.build']);
+  });
+
+  it('setup() can tap hooks and must be synchronous', () => {
+    const host = new PluginHookHost();
+    registerPlugin(host, definePlugin({
+      name: 'setup-plugin',
+      setup(h) {
+        h.addHtmlHeadTags.tap('setup-plugin', () => '<x>');
+      },
+    }));
+    expect(host.collectHtmlHeadTags()).toEqual(['<x>']);
+
+    expect(() => registerPlugin(new PluginHookHost(), definePlugin({
+      name: 'bad',
+      setup: async () => {},
+    } as any))).toThrow(/setup phải đồng bộ/);
+  });
+
+  it('undefined return keeps previous value; null/empty are ignored for additive hooks', () => {
+    const host = createPluginHost([
+      definePlugin({ name: 'keep', modifyRoutes: () => undefined, addHtmlHeadTags: () => undefined }),
+      definePlugin({ name: 'add', addHtmlHeadTags: () => 'ok' }),
+    ]);
+    const routes = [route('x')];
+    expect(host.applyModifyRoutes(routes)).toEqual(routes);
+    expect(host.collectHtmlHeadTags()).toEqual(['ok']);
+  });
+});
