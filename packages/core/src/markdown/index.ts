@@ -55,7 +55,7 @@ export interface TransformMarkdownOptions {
   /** DM-923: root shorthand. */
   root?: string;
 }
-export async function transformMarkdown(source: string, file: string, opts: TransformMarkdownOptions = {}): Promise<{ code: string; meta: PageMeta; warnings: string[]; apiSrcFiles: string[]; demos: { id: string; source: string }[] }> {
+export async function transformMarkdown(source: string, file: string, opts: TransformMarkdownOptions = {}): Promise<{ code: string; meta: PageMeta; warnings: string[]; apiSrcFiles: string[]; demos: { id: string; source: string; src?: string }[] }> {
   const host = opts.hooks ?? (opts.plugins ? createPluginHost(opts.plugins) : undefined);
   const remarkPlugins = [...(opts.remarkPlugins ?? []), ...(host ? host.collectRemarkPlugins() : [])];
   const rehypePlugins = [...(opts.rehypePlugins ?? []), ...(host ? host.collectRehypePlugins() : [])];

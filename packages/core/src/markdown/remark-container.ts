@@ -38,6 +38,22 @@ export function remarkContainer(this: any) {
     visit(tree, 'containerDirective', (node: any, index: number | undefined, parent: any) => {
       if (!parent || typeof index !== 'number') return;
       const name = String(node.name);
+      // DM-930: `:::demo-card{title="..." description="..."}` nhóm nhiều demo — container
+      // (không phải raw HTML) để các `<code src>` bên trong vẫn là markdown con đầy đủ.
+      if (name === 'demo-card' || name === 'democard') {
+        const labelIdx = node.children.findIndex((c: any) => c.data?.directiveLabel);
+        const labelNode = labelIdx >= 0 ? node.children.splice(labelIdx, 1)[0] : null;
+        const title = node.attributes?.title ?? (labelNode ? textOf(labelNode) : undefined);
+        const description = node.attributes?.description;
+        node.data = {
+          hName: 'DemoCard',
+          hProperties: {
+            ...(title ? { title } : {}),
+            ...(description ? { description } : {}),
+          },
+        };
+        return;
+      }
       if (!(CONTAINER_TYPES as readonly string[]).includes(name)) {
         const warnings: string[] = ((file.data ??= {}).warnings ??= []);
         const pos = node.position?.start;

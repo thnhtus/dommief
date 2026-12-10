@@ -41,6 +41,32 @@ export interface BuildResult {
   cacheStats: CacheStats;
 }
 
+/** DM-943: schema nhỏ, ổn định cho CI; chỉ đường dẫn tương đối (không lộ absolute path). */
+export interface BuildReport {
+  version: 1;
+  timings: Record<string, number>;
+  cache: { hit: number; miss: number; missReasons: Record<string, string> };
+}
+
+export function writeBuildReport(result: BuildResult, root: string, file: string): void {
+  const report: BuildReport = {
+    version: 1,
+    timings: result.timings,
+    cache: {
+      hit: result.cacheStats.hit,
+      miss: result.cacheStats.miss,
+      missReasons: Object.fromEntries(
+        Object.entries(result.cacheStats.missReasons).map(([k, v]) => [path.relative(root, k), v]),
+      ),
+    },
+  };
+  const target = path.resolve(root, file);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  const tmp = `${target}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(report, null, 2) + '\n');
+  fs.renameSync(tmp, target);
+}
+
 export class LinkCheckFailedError extends Error {
   constructor(public readonly report: string) {
     super('link nội bộ chết; chạy với --no-link-check để bỏ qua');

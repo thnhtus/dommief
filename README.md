@@ -84,7 +84,7 @@ export default defineConfig({
 - `dommief build` — production build + prerender
 - `dommief preview` — preview built site
 
-Flags: `--base`, `--outDir`, `--no-cache`, `--no-link-check`, `--config <path>`.
+Flags: `--base`, `--outDir`, `--no-cache`, `--no-link-check`, `--config <path>`, `--report <file>` (ghi build report JSON: timings + cache stats, đường dẫn tương đối).
 
 ## Features
 

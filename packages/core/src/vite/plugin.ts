@@ -139,8 +139,8 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
         } else {
           const r = await transformMarkdown(code, file, transformOpts);
           ({ code: out, meta, warnings, apiSrcFiles } = r);
-          const nonCacheDemos = (r as any).demos ?? [];
-          for (const d of nonCacheDemos as any) { demoRegistry.set(d.id, d.source); demoDirs.set(d.id, path.dirname(file)); if (d.src) this.addWatchFile(path.resolve(path.dirname(file), d.src)); }
+          const nonCacheDemos = r.demos;
+          for (const d of nonCacheDemos) { demoRegistry.set(d.id, d.source); demoDirs.set(d.id, path.dirname(file)); if (d.src) this.addWatchFile(path.resolve(path.dirname(file), d.src)); }
         }
         for (const w of warnings) this.warn(w);
         for (const apiFile of apiSrcFiles) this.addWatchFile(apiFile); // <API src> đọc file khác .md (#17)

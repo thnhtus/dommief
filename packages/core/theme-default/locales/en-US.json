@@ -10,5 +10,11 @@
   "colorSwitch.auto": "Toggle light/dark theme",
   "colorSwitch.toLight": "Switch to light theme",
   "colorSwitch.toDark": "Switch to dark theme",
-  "locale.switch": "Language"
+  "locale.switch": "Language",
+  "ui.navbar.main": "Main navigation",
+  "ui.sidebar.title": "Sidebar",
+  "ui.toc.label": "On this page",
+  "demo.viewCode": "View code",
+  "demo.hideCode": "Hide code",
+  "demo.copy": "Copy"
 }

@@ -26,7 +26,7 @@ describe('override SearchBox qua .dommief/theme (DM-511 + DM-803)', () => {
 
   it('không fork cả theme: Navbar/Sidebar/ColorSwitch vẫn render (default)', () => {
     const html = s.read('index.html');
-    expect(html).toContain('aria-label="Main"');
+    expect(html).toContain('aria-label="Main navigation"');
     expect(html).toContain('aria-label="Sidebar"');
     expect(html).toContain('aria-label="Toggle light/dark theme"'); // DM-913: locale mặc định en-US
   });

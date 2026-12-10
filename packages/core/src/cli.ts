@@ -5,7 +5,7 @@ import { dommiefPlugin } from './vite/plugin.js';
 import { createLogger } from './log.js';
 import { loadConfig } from './config.js';
 import { createPluginHost } from './plugins.js';
-import { runBuild, LinkCheckFailedError } from './build.js';
+import { runBuild, LinkCheckFailedError, writeBuildReport } from './build.js';
 import { startPreview } from './preview.js';
 import { DommiefError, formatError } from './markdown/errors.js';
 
@@ -36,14 +36,16 @@ cli.command('build', 'build site')
   .option('--out-dir <dir>', 'output directory')
   .option('--no-cache', 'bỏ qua cache transform')
   .option('--no-link-check', 'không kiểm link nội bộ chết')
-  .action(async (opts: { verbose?: boolean; base?: string; outDir?: string; cache?: boolean; linkCheck?: boolean }) => {
+  .option('--report <file>', 'ghi build report JSON (timings/cache)')
+  .action(async (opts: { verbose?: boolean; base?: string; outDir?: string; cache?: boolean; linkCheck?: boolean; report?: string }) => {
     const log = createLogger(!!opts.verbose);
     const root = process.cwd();
     log.debug('root=' + root);
     const config = await loadConfig(root, { base: opts.base, outDir: opts.outDir, cache: opts.cache, linkCheck: opts.linkCheck });
     const host = createPluginHost(config.plugins ?? []);
     try {
-      await runBuild({ root, config, host, log });
+      const result = await runBuild({ root, config, host, log });
+      if (opts.report) writeBuildReport(result, root, opts.report);
     } catch (e) {
       if (e instanceof LinkCheckFailedError) {
         log.error('link nội bộ chết:\n' + e.report);

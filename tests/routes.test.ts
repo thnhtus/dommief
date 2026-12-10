@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildRouteTable, normalizeRoutes } from '../packages/core/src/routes.ts';
+import { buildNav, buildSidebar } from '../packages/core/src/siteFeatures.ts';
 import type { ResolvedLocale, RouteConfig } from '../packages/core/src/types.ts';
 
 // Ca đánh số [n] theo docs/spec/ROUTING.md §7. Cây file thật trong tmp dir (không mock fs).
@@ -211,5 +212,71 @@ describe('routes extras (DM-202/204)', () => {
 });
 
 describe('routes §7.4 nav/sidebar (DM-702, Phase 7)', () => {
-  for (let n = 35; n <= 42; n++) it.todo(`[${n}] nav/sidebar`);
+  const routesOf = (files: string[]) => buildRouteTable({ cwd: tree(files), config: cfg() }).routes;
+
+  it('[35] nav gom theo locale; locale không có trang vẫn có mảng rỗng', () => {
+    const nav = buildNav(routesOf(['docs/intro.md']), {}, base);
+    expect(nav['en-US']!.map((i) => i.link)).toEqual(['/intro']);
+    expect(nav['vi-VN']).toEqual([]);
+  });
+
+  it('[36] frontmatter `nav: false` loại route khỏi nav nhưng vẫn ở sidebar', () => {
+    const routes = routesOf(['docs/guide/intro.md', 'docs/guide/hidden.md']);
+    const frontmatter = { 'guide/hidden': { nav: false } };
+    expect(buildNav(routes, frontmatter, base)['en-US']!.map((i) => i.link)).toEqual(['/guide/intro']);
+    // cùng order (0) => sort theo link tăng dần
+    expect(buildSidebar(routes, frontmatter, base)['en-US']![0]!.children.map((i) => i.link)).toEqual([
+      '/guide/hidden',
+      '/guide/intro',
+    ]);
+  });
+
+  it('[37] nav dùng title/navTitle và sắp theo order rồi link', () => {
+    const routes = routesOf(['docs/b.md', 'docs/a.md']);
+    const nav = buildNav(routes, { b: { title: 'Bee', order: 1 }, a: { navTitle: 'Ay', order: 2 } }, base)['en-US']!;
+    expect(nav.map((i) => [i.title, i.link, i.order])).toEqual([
+      ['Bee', '/b', 1],
+      ['Ay', '/a', 2],
+    ]);
+  });
+
+  it('[38] sidebar gom theo thư mục cấp 1 làm group title', () => {
+    const groups = buildSidebar(routesOf(['docs/guide/intro.md', 'docs/api/ref.md']), {}, base)['en-US']!;
+    expect(groups.map((g) => [g.title, g.children.map((c) => c.link)])).toEqual([
+      ['api', ['/api/ref']],
+      ['guide', ['/guide/intro']],
+    ]);
+  });
+
+  it('[39] frontmatter `group` đổi tên group sidebar', () => {
+    const groups = buildSidebar(routesOf(['docs/guide/intro.md']), { 'guide/intro': { group: 'Hướng dẫn' } }, base)['en-US']!;
+    expect(groups.map((g) => g.title)).toEqual(['Hướng dẫn']);
+  });
+
+  it('[40] sidebar sort group theo order nhỏ nhất rồi title; item theo order rồi link', () => {
+    const routes = routesOf(['docs/z/one.md', 'docs/a/two.md', 'docs/a/three.md']);
+    const frontmatter = {
+      'z/one': { order: 5 },
+      'a/two': { order: 3 },
+      'a/three': { order: 1 },
+    };
+    const groups = buildSidebar(routes, frontmatter, base)['en-US']!;
+    expect(groups.map((g) => g.title)).toEqual(['a', 'z']);
+    expect(groups[0]!.children.map((c) => c.link)).toEqual(['/a/three', '/a/two']);
+  });
+
+  it('[41] item title fallback về segment cuối của id khi thiếu frontmatter', () => {
+    const routes = routesOf(['docs/guide/getStarted.md']);
+    const item = buildSidebar(routes, {}, base)['en-US']![0]!.children[0]!;
+    expect(item.title).toBe('getStarted');
+    expect(item.link).toBe('/guide/get-started');
+  });
+
+  it('[42] sidebar giữ frontmatter item khi có, và không khi rỗng', () => {
+    const routes = routesOf(['docs/guide/intro.md', 'docs/guide/plain.md']);
+    const groups = buildSidebar(routes, { 'guide/intro': { title: 'Intro', order: 1 } }, base)['en-US']!;
+    const byLink = new Map(groups[0]!.children.map((c) => [c.link, c]));
+    expect(byLink.get('/guide/intro')!.frontmatter).toEqual({ title: 'Intro', order: 1 });
+    expect(byLink.get('/guide/plain')!.frontmatter).toBeUndefined();
+  });
 });

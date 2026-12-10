@@ -24,7 +24,7 @@ describe('override Footer qua .dommief/theme (DM-511)', () => {
 
   it('không fork cả theme: Navbar/Sidebar vẫn render (default)', () => {
     const html = s.read('index.html');
-    expect(html).toContain('aria-label="Main"');
+    expect(html).toContain('aria-label="Main navigation"');
     expect(html).toContain('aria-label="Sidebar"');
   });
 
