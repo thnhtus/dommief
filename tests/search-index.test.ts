@@ -4,6 +4,7 @@ import { buildSearchIndex } from '../packages/core/src/search.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import MiniSearch from 'minisearch';
+import { SEARCH_FIELDS, SEARCH_STORE_FIELDS } from '../packages/core/src/search-config.ts';
 
 describe('search index', () => {
   it('builds per locale and is queryable', async () => {
@@ -19,9 +20,46 @@ describe('search index', () => {
     // reconstruct with config from module
     const { createMiniSearchConfig } = await import('../packages/core/src/search.ts');
     const cfg = createMiniSearchConfig();
-    const ms2 = MiniSearch.loadJSON(JSON.stringify(res.locales['en-US']), { fields: ['value','pageTitle','sectionTitle'], storeFields: ['routeId','path','pageTitle','sectionTitle','paraId','value','pageKey','sectionKey'], ...cfg } as any);
+    const ms2 = MiniSearch.loadJSON(JSON.stringify(res.locales['en-US']), { fields: [...SEARCH_FIELDS], storeFields: [...SEARCH_STORE_FIELDS], ...cfg } as any);
     const hits = ms2.search('tieng');
     expect(hits.length).toBeGreaterThan(0);
+  });
+
+  it('DM-806/938: query trúng tiêu đề trả đúng 1 hit / section (không nhân bản theo fragment)', async () => {
+    const md = '# Alpha\n\n## Beta\n\nOne para.\n\nTwo para.\n\nThree para.\n';
+    const meta = (await transformMarkdown(md, 'a.md')).meta;
+    const res: any = await buildSearchIndex({
+      routes: [{ id: 'a', path: '/a', file: 'a.md' }] as any,
+      loadPageMeta: async () => meta,
+      config: { locales: [{ id: 'en-US', name: 'English', base: '/', suffix: '' }] as any },
+    });
+    const { createMiniSearchConfig } = await import('../packages/core/src/search.ts');
+    const ms = MiniSearch.loadJSON(JSON.stringify(res.locales['en-US']), {
+      fields: [...SEARCH_FIELDS], storeFields: [...SEARCH_STORE_FIELDS], ...createMiniSearchConfig(),
+    } as any);
+    const hits = ms.search('Beta');
+    expect(hits).toHaveLength(1);
+    expect((hits[0] as any).sectionTitle).toBe('Beta');
+    // 3 paragraph vẫn search được bình thường.
+    expect(ms.search('Three').length).toBe(1);
+  });
+
+  it('DM-806/938: trang không có text fragment vẫn search được theo tiêu đề', async () => {
+    const md = '# Only Title Page\n\n```ts\nconst hidden = 1;\n```\n';
+    const meta = (await transformMarkdown(md, 'a.md')).meta;
+    const res: any = await buildSearchIndex({
+      routes: [{ id: 'a', path: '/a', file: 'a.md' }] as any,
+      loadPageMeta: async () => meta,
+      config: { locales: [{ id: 'en-US', name: 'English', base: '/', suffix: '' }] as any },
+    });
+    const { createMiniSearchConfig } = await import('../packages/core/src/search.ts');
+    const ms = MiniSearch.loadJSON(JSON.stringify(res.locales['en-US']), {
+      fields: [...SEARCH_FIELDS], storeFields: [...SEARCH_STORE_FIELDS], ...createMiniSearchConfig(),
+    } as any);
+    const hits = ms.search('Only Title Page');
+    expect(hits.length).toBe(1);
+    expect((hits[0] as any).pageTitle).toBe('Only Title Page');
+    expect(ms.search('hidden').length).toBe(0);
   });
 });
 
@@ -35,7 +73,7 @@ describe('DM-806: code block không vào index', () => {
       config: { locales: [{ id: 'en-US', name: 'English', base: '/', suffix: '' }] as any },
     });
     const { createMiniSearchConfig } = await import('../packages/core/src/search.ts');
-    const ms = MiniSearch.loadJSON(JSON.stringify(res.locales['en-US']), { fields: ['value', 'pageTitle', 'sectionTitle'], storeFields: ['value'], ...createMiniSearchConfig() } as any);
+    const ms = MiniSearch.loadJSON(JSON.stringify(res.locales['en-US']), { fields: [...SEARCH_FIELDS], storeFields: [...SEARCH_STORE_FIELDS], ...createMiniSearchConfig() } as any);
     expect(ms.search('prose').length).toBeGreaterThan(0);
     expect(ms.search('secretCodeToken').length).toBe(0);
   });

@@ -67,9 +67,11 @@ export async function buildSearchIndex(opts: BuildSearchIndexOptions): Promise<B
         g.parts.push(f.value);
         groups.set(key, g);
       }
+      const seenSections = new Set<string>();
       for (const [paraId, g] of groups) {
         const tocIndex = g.tocIndex;
         const sectionTitle = tocIndex !== undefined && toc[tocIndex] ? toc[tocIndex].title : title;
+        const sectionKey = `${route.id}::${tocIndex ?? 'orphan'}`;
         docs.push({
           id: `${route.id}#${paraId}`,
           routeId: route.id,
@@ -79,7 +81,39 @@ export async function buildSearchIndex(opts: BuildSearchIndexOptions): Promise<B
           paraId,
           value: g.parts.join(' '),
           pageKey: route.id,
-          sectionKey: `${route.id}::${tocIndex ?? 'orphan'}`,
+          sectionKey,
+        });
+        // Title/section title chỉ được index đúng MỘT doc / section (value = title). Nếu để
+        // pageTitle/sectionTitle trong SEARCH_FIELDS, mọi fragment của section đều khớp khi query
+        // trúng tiêu đề (DM-806 band-aid ở UI chỉ che triệu chứng).
+        if (!seenSections.has(sectionKey) && sectionTitle) {
+          seenSections.add(sectionKey);
+          docs.push({
+            id: `${route.id}#${paraId}#title`,
+            routeId: route.id,
+            path: route.path,
+            pageTitle: title,
+            sectionTitle,
+            paraId,
+            value: sectionTitle,
+            pageKey: route.id,
+            sectionKey,
+          });
+        }
+      }
+      // Trang không có text fragment nào (hoặc mọi fragment bị skipSearch) vẫn phải
+      // search được theo tiêu đề.
+      if (seenSections.size === 0) {
+        docs.push({
+          id: `${route.id}#title`,
+          routeId: route.id,
+          path: route.path,
+          pageTitle: title,
+          sectionTitle: title,
+          paraId: -1,
+          value: title,
+          pageKey: route.id,
+          sectionKey: `${route.id}::orphan`,
         });
       }
     }

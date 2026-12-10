@@ -52,6 +52,14 @@ describe('DemoCard', () => {
     expect(html).not.toContain('View code');
   });
 
+  it('keeps every demo when one card has several self-closing <code src> blocks', async () => {
+    const md = ':::demo-card{title="Variants"}\n\n<code src="./demo/basic.tsx" title="Basic" />\n\n<code src="./demo/size.tsx" title="Size" />\n\n:::\n';
+    const r = await transformMarkdown(md, '/tmp/multi.md');
+    expect(r.code.match(/<DomDemo\b/g)).toHaveLength(2);
+    expect(r.code).toContain('title="Basic"');
+    expect(r.code).toContain('title="Size"');
+  });
+
   it('renders DemoCard + children in DOM (via jsdom)', async () => {
     const md = '<DemoCard title="API">\n\n```tsx demo\nexport default () => <button>click</button>;\n```\n\n</DemoCard>\n';
     const r = await transformMarkdown(md, '/tmp/z.md');

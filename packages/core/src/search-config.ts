@@ -41,5 +41,5 @@ export function createMiniSearchConfig(): MiniSearchConfig {
 
 /** Field/storeFields MiniSearch dùng chung giữa build (search.ts) và client (search-core.ts) —
  * lệch field giữa hai phía làm `MiniSearch.loadJSON` đọc nhầm hoặc thiếu dữ liệu hiển thị. */
-export const SEARCH_FIELDS = ['value', 'pageTitle', 'sectionTitle'] as const;
+export const SEARCH_FIELDS = ['value'] as const;
 export const SEARCH_STORE_FIELDS = ['routeId', 'path', 'pageTitle', 'sectionTitle', 'paraId', 'value', 'pageKey', 'sectionKey'] as const;

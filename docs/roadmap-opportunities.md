@@ -82,3 +82,7 @@ Ngoài DemoCard/plugin/monorepo/auto-route, giá trị tốt nhất là **làm r
 5. **DM-943** chỉ làm khi có consumer CI cần build trend/budget; chưa đặt release target cứng.
 
 Roadmap v0.3.0 đã đề xuất các task v0.4/v0.5; các số DM-940–945 ở đây là mã gợi ý, **chưa phải GitHub issues/milestone đã tạo**. Size: S ≈ 0.5–1 ngày, M ≈ 1–3 ngày, chưa gồm review/CI queue; đây là ước lượng giả định.
+
+## Cập nhật 2026-12-10 — DM-942 (search title-only)
+
+Không tái hiện được lỗi "title query trả nhiều fragment trùng" trên HEAD hiện tại: `SEARCH_FIELDS` chỉ còn `['value']`, index thêm đúng 1 title document / section (xem `packages/core/src/search.ts`). Regression test: `tests/search-index.test.ts` — `DM-806/938: query trúng tiêu đề trả đúng 1 hit / section` và `trang không có text fragment vẫn search được theo tiêu đề`. Kết luận: **đã fix/không còn tái hiện**, giữ test để chống regress.
