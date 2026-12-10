@@ -14,6 +14,13 @@ export function remarkDemoMeta() {
         node.data = { ...node.data, hProperties: { ...node.data?.hProperties, 'data-demo': 'true' } };
       }
     });
+    // ponytail: <code> không phải void element — self-closing `<code src=... />` khiến
+    // parse5 nest demos sau vào trong code đầu. Chuyển `<code x />` → `<code x></code>`.
+    visit(tree, 'html', (node: any) => {
+      if (typeof node.value === 'string') {
+        node.value = node.value.replace(/<code\s([^>]*)\/>/g, '<code $1></code>');
+      }
+    });
   };
 }
 

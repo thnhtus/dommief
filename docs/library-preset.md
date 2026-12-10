@@ -95,7 +95,7 @@ Alias chỉ áp dụng cho preset `library` và trỏ về `src/index.ts` của 
 - Không tự sinh route khi chỉ có component mà không có `.md` (phải có trang markdown).
 - Không hỗ trợ iframe/playground tương tác kiểu dumi.
 - Không gom nhiều package `packages/*/src` trong monorepo thành một site.
-- Chưa có `DemoCard` và chưa dịch nhãn nút demo.
+- `DemoCard` có sẵn (composition, không iframe); nhãn nút demo dịch theo locale theme. Xem `docs/demo-card.md`.
 - i18n runtime cho nội dung demo chưa hỗ trợ (chỉ trang `.md` dịch được).
 
 ## Ví dụ đầy đủ

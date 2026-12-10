@@ -29,3 +29,11 @@ test('library /guide render bình thường', async ({ page }) => {
   await page.goto('/guide');
   await expect(page.getByRole('heading', { level: 1, name: 'Getting Started' })).toBeVisible();
 });
+
+test('library /button render DemoCard nhóm demos', async ({ page }) => {
+  await page.goto('/button');
+  const card = page.locator('.dommief-demo-card');
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('heading', { name: 'Variants' })).toBeVisible();
+  await expect(card.locator('.dommief-demo')).toHaveCount(2);
+});
