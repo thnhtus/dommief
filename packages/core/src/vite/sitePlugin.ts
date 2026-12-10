@@ -11,6 +11,9 @@ import { loadThemeChain, buildLocaleMessages } from '../theme/resolver.js';
 // Invalidate chỉ khi frontmatter của md đổi, md thêm/xoá/đổi tên, hoặc config đổi.
 // Sửa thân bài KHÔNG invalidate.
 
+// `load(this, id)` trong sitePlugin dùng `this.warn` khi md thiếu/unreadable.
+interface SiteLoadThis { warn: (message: string) => void }
+
 function frontmatterHash(file: string): string {
   let raw: string;
   try { raw = readFileSync(file, 'utf8'); } catch { return ''; }
@@ -44,7 +47,7 @@ export function dommiefSitePlugin(state: DommiefState): Plugin {
       if (id === virtualId) return resolvedId;
       return null;
     },
-    load(this: any, id) {
+    load(this: SiteLoadThis, id) {
       if (id !== resolvedId) return null;
       if (cache) return { code: cache, map: null };
       const config = state.config();

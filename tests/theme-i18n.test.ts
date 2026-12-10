@@ -46,8 +46,14 @@ describe('theme messages (DM-913)', () => {
     const vi = fs.readFileSync(path.join(s.dist, 'vi-VN/guide/get-started/index.html'), 'utf8');
     expect(en).toContain('Skip to navigation');
     expect(en).toContain('Search…');
+    expect(en).toContain('aria-label="Main navigation"');
+    expect(en).toContain('aria-label="Sidebar"');
+    expect(en).toContain('aria-label="On this page"');
     expect(vi).toContain('Bỏ qua điều hướng');
     expect(vi).toContain('Tìm kiếm…');
+    expect(vi).toContain('aria-label="Điều hướng chính"');
+    expect(vi).toContain('aria-label="Thanh bên"');
+    expect(vi).toContain('aria-label="Trên trang này"');
     s.cleanup();
   }, 180_000);
 });

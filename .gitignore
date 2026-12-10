@@ -9,3 +9,5 @@ tests/fixtures/.work
 playwright-report
 test-results
 dist-sub
+
+.DS_Store

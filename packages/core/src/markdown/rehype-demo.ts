@@ -56,7 +56,7 @@ function codeText(node: any): string {
 interface DomDemoElement {
   type: 'element';
   tagName: 'DomDemo';
-  properties: { id: string; src: string; source: string; title?: string };
+  properties: { id: string; src: string; source: string; title?: string; locale?: string };
   children: never[];
 }
 
@@ -64,7 +64,8 @@ function handleCodeSrc(
   node: any,
   filePath: string,
   demos: DemoEntry[],
-  warnings: string[]
+  warnings: string[],
+  locale?: string
 ): DomDemoElement {
   const src = String(node.properties.src);
   const title = node.properties.title ? String(node.properties.title) : undefined;
@@ -83,6 +84,7 @@ function handleCodeSrc(
   demos.push(entry);
   const props: DomDemoElement['properties'] = { id, src, source };
   if (title) props.title = title;
+  if (locale) props.locale = locale;
   return {
     type: 'element',
     tagName: 'DomDemo',
@@ -96,13 +98,14 @@ export function rehypeDemo() {
     const demos: DemoEntry[] = Array.isArray((file.data as any)?.demos) ? (file.data as any).demos : [];
     const warnings: string[] = ((file.data as any) ??= {}).warnings ??= [];
     const filePath = String((file as any).path ?? '');
+    const locale = typeof (file.data as any)?.localeId === 'string' ? (file.data as any).localeId : undefined;
 
     visit(tree, 'element', (node: any, index: number | undefined, parent: any) => {
       if (!parent || typeof index !== 'number') return;
 
       // <code src="./Foo.tsx"> form
       if (node.tagName === 'code' && node.properties?.src) {
-        parent.children[index] = handleCodeSrc(node, filePath, demos, warnings);
+        parent.children[index] = handleCodeSrc(node, filePath, demos, warnings, locale);
         return;
       }
 
@@ -118,7 +121,7 @@ export function rehypeDemo() {
       parent.children[index] = {
         type: 'element',
         tagName: 'DomDemo',
-        properties: { id, source },
+        properties: { id, source, ...(locale ? { locale } : {}) },
         children: [],
       };
     });

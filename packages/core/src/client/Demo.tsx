@@ -1,11 +1,14 @@
 import React, { Component, useState } from 'react';
 import { getDemo } from './DemoRegistry.js';
+import { useSiteData } from '../theme-api.js';
 
 export interface DemoProps {
   id: string;
   source?: string;
   src?: string;
   title?: string;
+  /** Locale của trang (do rehype-demo gắn lúc transform) — quyết định nhãn toolbar. */
+  locale?: string;
 }
 
 class DemoErrorBoundary extends Component<{ children: React.ReactNode; fallback: React.ReactNode }, { hasError: boolean }> {
@@ -22,8 +25,12 @@ class DemoErrorBoundary extends Component<{ children: React.ReactNode; fallback:
   }
 }
 
-export function DomDemo({ id, source, title }: DemoProps) {
+export function DomDemo({ id, source, title, locale }: DemoProps) {
   const [showCode, setShowCode] = useState(false);
+  const site = useSiteData();
+  const fallbackLocale = site.locales?.[0]?.id ?? '';
+  const table = (locale ? site.messages?.[locale] : undefined) ?? site.messages?.[fallbackLocale] ?? {};
+  const label = (key: string, fallback: string) => table[key] ?? fallback;
   const demo = getDemo(id);
 
   const codeFallback = source ? (
@@ -46,7 +53,7 @@ export function DomDemo({ id, source, title }: DemoProps) {
       </div>
       <div className="dommief-demo__toolbar">
         <button type="button" onClick={() => setShowCode((v) => !v)}>
-          {showCode ? 'Hide code' : 'View code'}
+          {showCode ? label('demo.hideCode', 'Hide code') : label('demo.viewCode', 'View code')}
         </button>
         <button
           type="button"
@@ -56,7 +63,7 @@ export function DomDemo({ id, source, title }: DemoProps) {
             }
           }}
         >
-          Copy
+          {label('demo.copy', 'Copy')}
         </button>
       </div>
       {showCode && source ? (

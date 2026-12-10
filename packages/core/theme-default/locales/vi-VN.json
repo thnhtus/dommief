@@ -10,5 +10,11 @@
   "colorSwitch.auto": "Đổi giao diện sáng/tối",
   "colorSwitch.toLight": "Chuyển sang giao diện sáng",
   "colorSwitch.toDark": "Chuyển sang giao diện tối",
-  "locale.switch": "Ngôn ngữ"
+  "locale.switch": "Ngôn ngữ",
+  "ui.navbar.main": "Điều hướng chính",
+  "ui.sidebar.title": "Thanh bên",
+  "ui.toc.label": "Trên trang này",
+  "demo.viewCode": "Xem mã",
+  "demo.hideCode": "Ẩn mã",
+  "demo.copy": "Sao chép"
 }

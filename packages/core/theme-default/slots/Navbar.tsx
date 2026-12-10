@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router';
-import { useNavData, useSiteData } from 'dommief/theme-api';
+import { useNavData, useSiteData, useT } from 'dommief/theme-api';
 import ColorSwitch from 'dommief/theme/slots/ColorSwitch';
 import SearchBox from 'dommief/theme/slots/SearchBox';
 import LangSwitch from 'dommief/theme/slots/LangSwitch';
@@ -13,10 +13,11 @@ export function Navbar() {
   const nav = useNavData();
   const { pathname } = useLocation();
   const site = useSiteData();
+  const t = useT();
   const themeConfig = site.themeConfig as { prefersColor?: { switch?: boolean } } | undefined;
   const showColorSwitch = themeConfig?.prefersColor?.switch !== false;
   return (
-    <nav aria-label="Main" className={styles.navbar!}>
+    <nav aria-label={t('ui.navbar.main')} className={styles.navbar!}>
       <Link to="/" className={styles.navbar__brand!}>{site.title}</Link>
       {nav.map((item) => {
         const to = item.link ?? item.activePath;

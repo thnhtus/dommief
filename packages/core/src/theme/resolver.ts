@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DommiefError } from '../markdown/errors.js';
 import type { ResolvedConfig } from '../config.js';
-import { loadTheme, loadThemeManifest, DEFAULT_THEME } from './loader.js';
+import { loadTheme, DEFAULT_THEME } from './loader.js';
 import { scanComponents, scanLocales } from './loader.js';
 import type { ThemeLayoutName, ThemeManifest } from './types.js';
 
