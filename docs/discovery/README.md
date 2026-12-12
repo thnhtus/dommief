@@ -1,4 +1,4 @@
-# Discovery records (DM-937 / DM-938 / DM-939)
+# Discovery records (DM-937 / DM-938 / DM-939 / DM-945)
 
 Trạng thái: **defer** — chưa có adopter/user research để chứng minh nhu cầu. Quyết định này được ghi lại để tránh scope creep trong v0.4.0; mở lại khi có evidence thực tế.
 
@@ -13,3 +13,7 @@ Trạng thái: **defer** — chưa có adopter/user research để chứng minh 
 ## DM-939 — Auto-route from content tree
 
 **Defer.** Cấu hình nav/sidebar hiện tại là explicit (`docs/.dommief/config.ts`) và đã có test coverage (`tests/routes.test.ts`). Auto-route từ content tree làm thay đổi UX và có nguy cơ tạo route trùng; chưa có adopter signal. Không implement. Mở lại khi có request cụ thể cho "zero-config docs".
+
+## DM-945 — Discovery route migration & search use cases
+
+**Defer.** Chưa có adopter nào cung cấp bằng chứng về nhu cầu migration URL, broken inbound links, hay giới hạn nhà cung cấp search/kích thước index. Phần khảo sát trong `docs/roadmap-opportunities.md` (DM-945) mới dừng ở câu hỏi dành cho adopter và rà soát docs/examples; không thay đổi code search hay routing. Mở lại khi có ≥2 adopter nêu cùng vấn đề về URL migration, inbound links hoặc search scale.

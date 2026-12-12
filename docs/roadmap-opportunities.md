@@ -2,6 +2,8 @@
 
 **Ngày khảo sát:** 2026-11-27 · **Phạm vi:** code hiện tại + roadmap `docs/roadmap-post-0.3.0.md`; không sửa roadmap chính.
 
+> **Cập nhật trạng thái 2026-12-12:** Các finding production/readiness đã xử lý và verify trên HEAD (PR #143; commits `c9a375d`, `e62669b`, `1347c81`): CI giữ `workflow_dispatch` + `concurrency` + build docs + tarball smoke (DM-940), landmark/TOC labels theo locale (DM-941), search title-only + dedupe một title doc/section (DM-942), build report opt-in (DM-943), smoke test tarball trên consumer sạch (DM-944). DM-945 (route migration & search use cases) vẫn **defer** chờ bằng chứng adopter — xem `docs/discovery/README.md`.
+
 ## Kết luận
 
 Ngoài DemoCard/plugin/monorepo/auto-route, giá trị tốt nhất là **làm release/CI và theme mặc định đáng tin cậy hơn**, rồi cải thiện trải nghiệm docs/search theo evidence. Không nên thêm tính năng core lớn trước khi có người dùng xác nhận. Roadmap không thay thế bug triage; các finding dưới đây là code-backed, nhưng chỉ gọi là bug khi có thể chứng minh lỗi runtime/contract.
