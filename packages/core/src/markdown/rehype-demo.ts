@@ -139,6 +139,39 @@ export function rehypeDemo() {
       };
     });
 
+    // DM-930/931: fence `:::demo-card` được remark-container render thành <section class="dommief-demo-card"
+    // title description> (HTML tĩnh, không qua component DemoCard). Visit này chạy SAU visit trên, khi các
+    // <code src> đã thành DomDemo; nó nở thuộc tính hand-off thành cấu trúc card giống hệt DemoCard React
+    // (h3 title, p description, div __body bọc demo) để tiêu đề/mô tả hiển thị khi SSR/JS-off.
+    // Chỉ khớp section do fence sinh ra (mang title/description hand-off); đường dẫn JSX <DemoCard> là
+    // tagName "DemoCard", không phải <section>, nên không bị xử lý ở đây.
+    visit(tree, 'element', (node: any) => {
+      if (node.tagName !== 'section') return;
+      const rawCls = node.properties?.className;
+      const cls = Array.isArray(rawCls) ? rawCls.join(' ') : String(rawCls ?? '');
+      if (!/\bdommief-demo-card\b/.test(cls)) return;
+
+      const props = node.properties ?? {};
+      const hasHandoff = props.title != null || props.description != null;
+      if (!hasHandoff) return; // card không title/desc hoặc đã nở (idempotent: sau khi xóa thuộc tính).
+
+      const title = props.title != null ? String(props.title) : undefined;
+      const description = props.description != null ? String(props.description) : undefined;
+      delete props.title;
+      delete props.description;
+
+      const bodyChildren: any[] = Array.isArray(node.children) ? node.children : [];
+      const built: any[] = [];
+      if (title) {
+        built.push({ type: 'element', tagName: 'h3', properties: { className: ['dommief-demo-card__title'] }, children: [{ type: 'text', value: title }] });
+      }
+      if (description) {
+        built.push({ type: 'element', tagName: 'p', properties: { className: ['dommief-demo-card__desc'] }, children: [{ type: 'text', value: description }] });
+      }
+      built.push({ type: 'element', tagName: 'div', properties: { className: ['dommief-demo-card__body'] }, children: bodyChildren });
+      node.children = built;
+    });
+
     (file.data as any).demos = demos;
   };
 }
