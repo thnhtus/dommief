@@ -2,6 +2,8 @@
 
 **Ngày đánh giá:** 2026-11-27 · **Baseline:** tag `v0.3.0`, repo `thnhtus/dommief`.
 
+> **Cập nhật trạng thái 2026-12-12:** Các hạng mục v0.4.0/v0.5.0 trong roadmap này đã triển khai và verify trên HEAD (PR #143; commits `2abb3a5`, `229db9b`, `c9a375d`, `e62669b`): DemoCard + i18n nhãn demo (DM-930/931/932/933), plugin docs + contract test (DM-934/935/936). Nhóm discovery DM-937/938/939 **defer**, không làm cho tới khi có adopter evidence — xem `docs/discovery/README.md`. Bằng chứng đóng issue #116–#134: `openspec/changes/close-v040-v050-tracking-issues/issue-verification.md`.
+
 ## Recommendation
 
 **Ưu tiên v0.4.0: hoàn thiện trải nghiệm tiêu thụ library bằng `DemoCard` + dịch nhãn demo; tiếp đó nâng độ tin cậy và khả năng tùy biến của pipeline qua plugin API được tài liệu hóa.** Chưa nên làm iframe/playground hoặc tự sinh route cho mọi component: đó là bề mặt sản phẩm lớn (sandbox/runtime/security) trong khi chưa có bằng chứng nhu cầu/issues công khai. Giữ core nhỏ; mỗi capability library là opt-in hoặc ở theme/plugin.
