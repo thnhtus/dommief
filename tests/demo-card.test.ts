@@ -60,6 +60,22 @@ describe('DemoCard', () => {
     expect(r.code).toContain('title="Size"');
   });
 
+  it('fence :::demo-card renders a native section with visible title, desc and body wrapper', async () => {
+    const md = ':::demo-card{title="Variants" description="Basic and size together."}\n\n<code src="./demo/basic.tsx" title="Basic" />\n\n:::\n';
+    const r = await transformMarkdown(md, '/tmp/fence-card.md');
+    // native card structure, same DOM as the DemoCard React component
+    expect(r.code).toContain('dommief-demo-card__title');
+    expect(r.code).toContain('dommief-demo-card__desc');
+    expect(r.code).toContain('dommief-demo-card__body');
+    expect(r.code).toContain('Variants');
+    expect(r.code).toContain('Basic and size together.');
+    expect(r.code).toContain('</h3>');
+    expect(r.code).toContain('</p>');
+    // title/description are expanded into elements, not leaked as <section> attributes
+    expect(r.code).not.toContain('title="Variants" description=');
+    expect(r.code.match(/<DomDemo\b/g)).toHaveLength(1);
+  });
+
   it('renders DemoCard + children in DOM (via jsdom)', async () => {
     const md = '<DemoCard title="API">\n\n```tsx demo\nexport default () => <button>click</button>;\n```\n\n</DemoCard>\n';
     const r = await transformMarkdown(md, '/tmp/z.md');

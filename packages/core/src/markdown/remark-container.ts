@@ -45,9 +45,12 @@ export function remarkContainer(this: any) {
         const labelNode = labelIdx >= 0 ? node.children.splice(labelIdx, 1)[0] : null;
         const title = node.attributes?.title ?? (labelNode ? textOf(labelNode) : undefined);
         const description = node.attributes?.description;
+        // Render HTML tĩnh (giống các container ::info, không qua component DemoCard). title/description
+        // truyền qua hProperties để rehypeDemo nở thành <h3>/<p> + div __body; không để lại như attribute của <section>.
         node.data = {
-          hName: 'DemoCard',
+          hName: 'section',
           hProperties: {
+            className: ['dommief-demo-card'],
             ...(title ? { title } : {}),
             ...(description ? { description } : {}),
           },
