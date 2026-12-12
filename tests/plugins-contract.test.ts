@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPluginHost, definePlugin, registerPlugin, PluginHookHost } from '../packages/core/src/plugins.ts';
+import { DommiefError } from '../packages/core/src/markdown/errors.ts';
 import type { Route } from '../packages/core/src/types.ts';
 
 const route = (id: string, path = `/${id}`): Route => ({ id, path, file: `/docs/${id}.md` });
@@ -54,6 +55,22 @@ describe('plugins contract (DM-934/936)', () => {
       name: 'bad',
       setup: async () => {},
     } as any))).toThrow(/setup phải đồng bộ/);
+  });
+
+  it('plugin setup error carries plugin name and stable code (DM-936 error context)', () => {
+    let caught: unknown;
+    try {
+      registerPlugin(new PluginHookHost(), definePlugin({
+        name: 'bad-plugin',
+        setup: async () => {},
+      } as any));
+    } catch (e) {
+      caught = e;
+    }
+    expect(caught).toBeInstanceOf(DommiefError);
+    const err = caught as DommiefError;
+    expect(err.code).toBe('plugin_setup_async');
+    expect(err.message).toContain('bad-plugin');
   });
 
   it('undefined return keeps previous value; null/empty are ignored for additive hooks', () => {
