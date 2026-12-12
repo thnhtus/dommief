@@ -37,9 +37,11 @@
 - [x] 5.1 Write `openspec/changes/close-v040-v050-tracking-issues/issue-verification.md` mapping each of the 19 issue numbers to its evidence (commit/file/test + command) and its closure state; verify all 19 rows are present and none says `open`.
 - [x] 5.2 Grep `docs/roadmap-post-0.3.0.md` and `docs/roadmap-opportunities.md` for items that shipped (DemoCard, demo labels, theme i18n, plugin docs/contract, search title-only, build report, tarball smoke, CI dispatch); mark them shipped where they still read pending; verify with `git diff --stat docs/`.
 - [x] 5.3 Re-run the affected gates after any change from 3.2/3.3/5.2 (`pnpm typecheck && pnpm lint && pnpm test`); verify exit 0 before commit.
-- [ ] 5.4 Commit this change + `issue-verification.md` + roadmap edits as `chore(openspec): close v0.4.0/v0.5.0 tracking issues`; verify `git status --porcelain` is clean.
+- [x] 5.4 Commit this change + `issue-verification.md` + roadmap edits as `chore(openspec): close v0.4.0/v0.5.0 tracking issues`; verify `git status --porcelain` is clean.
 
   > **Close-out status (2026-12-12):** the close-out commit + `issue-verification.md` + roadmap/discovery docs + plugin test are made on branch `chore/close-v040-v050-tracking-issues` (PR into `master`). `git status --porcelain` is intentionally NOT fully clean because two pre-existing local files are deliberately excluded: (1) `.pi/taste/taste/taste.md` — agent memory, never committed per standing preference; (2) `packages/core/src/markdown/remark-container.ts` — an unrelated uncommitted WIP experiment (`hName: 'DemoCard'` -> `hName: 'section'` + class) left untouched. It is not the cause of the e2e failure (stale gitignored `.dommief/cache` was; clean rebuild + e2e 29/29 green), and reverting uncommitted work needs owner confirmation, so it is preserved for the owner to finish or discard. Every file belonging to this change is committed. Archive this change after the PR merges (post-merge chore pattern like `78f5fba`).
+
+**Resolved (2026-12-13):** the preserved WIP was completed — fence `:::demo-card` renders the native section with `h3`/`p`/`__body` via the rehype expansion (follow-up PR #145, merge `fa2f1ed`; unit 306 + e2e 29/29 green). Close-out PR #144 merged (`6354f61`). The only remaining dirty file is `.pi/taste` agent memory, intentionally never committed (standing policy); all project files are committed. Archiving this change now.
 
 ## Workflow follow-up
 
