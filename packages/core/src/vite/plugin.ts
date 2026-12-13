@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, type ResolvedConfig } from '../config.js';
 import { createPluginHost, type PluginHookHost } from '../plugins.js';
-import { transformMarkdown } from '../markdown/index.js';
+import { transformMarkdown, BUILTIN_TRANSFORM_HASH } from '../markdown/index.js';
 import { resolveClientFile, resolveThemeApiFile } from '../paths.js';
 import { dommiefRoutesPlugin } from './routesPlugin.js';
 import { dommiefSitePlugin } from './sitePlugin.js';
@@ -124,7 +124,11 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
           const input = {
             md: code, file, base: transformOpts.base,
             routesHash: computeRoutesHash(transformOpts.byFile),
-            pipelineHash: computePipelineHash({ code: transformOpts.code, plugins: [...host.collectRemarkPlugins(), ...host.collectRehypePlugins()] }),
+            pipelineHash: computePipelineHash({
+              code: transformOpts.code,
+              plugins: [...host.collectRemarkPlugins(), ...host.collectRehypePlugins()],
+              builtin: BUILTIN_TRANSFORM_HASH,
+            }),
           };
           // `<API src>` đọc file nguồn khác .md: nội dung phụ thuộc file đó, không nằm trong key => không cache trang này.
           const cacheable = !/<API[\s/>]/.test(code);

@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { hashKey, stableStringify, computePipelineHash, TransformCache, CACHE_VERSION, type KeyInput } from '../packages/core/src/cache.ts';
+import { hashKey, stableStringify, computePipelineHash, hashPluginSources, TransformCache, CACHE_VERSION, type KeyInput } from '../packages/core/src/cache.ts';
+import { BUILTIN_TRANSFORM_HASH, BUILTIN_TRANSFORM_PLUGINS } from '../packages/core/src/markdown/index.ts';
 
 // Đặc tả: docs/backlog/DM-406.md "Tiêu chí chấp nhận" #1 (7 ca a-g), theo Amendment payload {code, meta}.
 const baseInput: KeyInput = { md: 'content', file: '/x.md', base: '/', routesHash: 'r1', pipelineHash: 'p1' };
@@ -36,6 +37,47 @@ describe('hashKey / stableStringify (DM-406)', () => {
 
   it('(e) CACHE_VERSION bump -> key khác', () => {
     expect(hashKey(baseInput)).not.toBe(hashKey({ ...baseInput, version: CACHE_VERSION + 1 }));
+  });
+});
+
+describe('built-in transform pipeline identity (auto invalidation)', () => {
+  it('hashPluginSources: đổi nguồn function -> hash khác; cùng danh sách -> ổn định', () => {
+    const before = function demoTransformer() { const mode = 'a'; return mode; };
+    const after = function demoTransformer() { const mode = 'a'; const extra = 'b'; return mode + extra; };
+    const h1 = hashPluginSources([before]);
+    const h1Again = hashPluginSources([before]);
+    const h2 = hashPluginSources([after]);
+    expect(h1).toBe(h1Again);
+    expect(h1).not.toBe(h2);
+    expect(h1).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('computePipelineHash: builtin identity tham gia hash; đổi builtin -> pipelineHash/key đổi', () => {
+    const code = { shiki: false };
+    const noBuiltin = computePipelineHash({ code, plugins: [] });
+    const withA = computePipelineHash({ code, plugins: [], builtin: hashPluginSources([function a() { return 1; }]) });
+    const withB = computePipelineHash({ code, plugins: [], builtin: hashPluginSources([function a() { return 2; }]) });
+    expect(withA).not.toBe(noBuiltin);
+    expect(withA).not.toBe(withB);
+    const keyOld = hashKey({ ...baseInput, pipelineHash: noBuiltin });
+    const keyNew = hashKey({ ...baseInput, pipelineHash: withA });
+    expect(keyOld).not.toBe(keyNew);
+  });
+
+  it('preimage cũ (không builtin) khác preimage mới (có builtin): vô hiệu một lần entry v4', () => {
+    const oldHash = computePipelineHash({ code: { shiki: false }, plugins: [] });
+    const newHash = computePipelineHash({ code: { shiki: false }, plugins: [], builtin: BUILTIN_TRANSFORM_HASH });
+    expect(oldHash).not.toBe(newHash);
+  });
+
+  it('BUILTIN_TRANSFORM_HASH thật: danh sách non-empty, hash ổn định và tham gia pipeline hash', () => {
+    expect(Array.isArray(BUILTIN_TRANSFORM_PLUGINS)).toBe(true);
+    expect(BUILTIN_TRANSFORM_PLUGINS.length).toBeGreaterThanOrEqual(10);
+    expect(BUILTIN_TRANSFORM_HASH).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashPluginSources(BUILTIN_TRANSFORM_PLUGINS)).toBe(BUILTIN_TRANSFORM_HASH);
+    const withReal = computePipelineHash({ code: {}, plugins: [], builtin: BUILTIN_TRANSFORM_HASH });
+    const without = computePipelineHash({ code: {}, plugins: [] });
+    expect(withReal).not.toBe(without);
   });
 });
 

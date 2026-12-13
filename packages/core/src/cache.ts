@@ -8,7 +8,12 @@ import { CODE_PIPELINE_VERSION } from './markdown/rehype-code.js';
 // Cache transform markdown theo NỘI DUNG (không phải mtime: git checkout đổi mtime dù nội dung y hệt).
 // Chỉ dùng cho `dommief build`; dev chạy trong bộ nhớ Vite.
 
-/** Bump khi đổi shape payload hoặc logic transform: mọi entry cũ bị bỏ qua, không phục vụ `code` cũ. */
+/**
+ * Phiên bản payload/schema cache THỦ CÔNG. Tăng khi đổi shape `CachePayload`/manifest hoặc khi muốn
+ * vô hiệu hoá TOÀN BỘ cache một cách chủ đích. Đổi logic transformer built-in thì KHÔNG cần bump:
+ * nguồn các plugin built-in đã được tự băm vào `pipelineHash` (xem BUILTIN_TRANSFORM_HASH), nên key
+ * tự đổi. `CODE_PIPELINE_VERSION` là trục thủ công riêng cho hành vi code/shiki từ dependency ngoài.
+ */
 export const CACHE_VERSION = 4; // v4: rehypeText thêm `skipSearch` cho code block (DM-806)
 
 export interface CachePayload {
@@ -54,10 +59,28 @@ export function computeRoutesHash(byFile: Record<string, { path: string }>): str
   return sha(stableStringify(Object.fromEntries(Object.entries(byFile).map(([f, r]) => [f, r.path]))));
 }
 
-/** Hash option markdown + plugin. Hàm plugin được băm theo mã nguồn (đổi plugin => miss). */
-export function computePipelineHash(opts: { code?: unknown; plugins?: unknown[] }): string {
-  const plugins = (opts.plugins ?? []).map((p) => (typeof p === 'function' ? String(p) : stableStringify(p)));
-  return sha(stableStringify({ code: opts.code ?? null, plugins, codeVersion: CODE_PIPELINE_VERSION }));
+const pluginSource = (p: unknown): string => (typeof p === 'function' ? String(p) : stableStringify(p));
+
+/**
+ * Băm mã nguồn một danh sách plugin (function -> `String(fn)`, còn lại -> JSON ổn định). Dùng để tạo
+ * nhận dạng cho các transformer built-in của core; danh sách built-in là hằng số module nên hash này
+ * chỉ tính một lần mỗi tiến trình ở phía markdown/index.ts.
+ */
+export function hashPluginSources(plugins: unknown[]): string {
+  return sha(stableStringify(plugins.map(pluginSource)));
+}
+
+/**
+ * Hash option markdown + plugin. Hàm plugin được băm theo mã nguồn (đổi plugin => miss).
+ *
+ * `builtin` là nhận dạng đã băm của danh sách transformer built-in (BUILTIN_TRANSFORM_HASH): đổi mã
+ * nguồn remark/rehype local làm đổi pipelineHash => cache tự vô hiệu, không cần bump tay.
+ * `codeVersion` (CODE_PIPELINE_VERSION) bao phủ hành vi code/shiki từ dependency ngoài mà băm nguồn
+ * function không thấy được; CACHE_VERSION bao phủ shape payload/manifest và vô hiệu toàn cục.
+ */
+export function computePipelineHash(opts: { code?: unknown; plugins?: unknown[]; builtin?: string }): string {
+  const plugins = (opts.plugins ?? []).map(pluginSource);
+  return sha(stableStringify({ code: opts.code ?? null, plugins, builtin: opts.builtin ?? null, codeVersion: CODE_PIPELINE_VERSION }));
 }
 
 export type MissReason = 'new' | 'md-changed' | 'config-changed' | 'pipeline-changed';

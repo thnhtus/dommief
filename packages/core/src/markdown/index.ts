@@ -24,6 +24,42 @@ import { toModule } from './to-module.js';
 import { DommiefError } from './errors.js';
 import { createPluginHost, type PluginHookHost } from '../plugins.js';
 import type { ResolvedConfig } from '../config.js';
+import { hashPluginSources } from '../cache.js';
+
+/**
+ * Danh sách các transformer BUILT-IN local của core mà mã nguồn quyết định output của một trang.
+ * Dùng để tự động vô hiệu cache transform khi pipeline thay đổi mà không cần bump tay.
+ *
+ * - Phải khớp các plugin local `.use(...)` trong `transformMarkdown` bên dưới; khi thêm/bớt một
+ *   remark/rehype local trong processor, cập nhật cả danh sách này.
+ * - Cố ý LOẠI các plugin unified/remark/rehype/shiki bên ngoài (remarkParse, remarkFrontmatter,
+ *   remarkGfm, remarkDirective, remarkRehype, rehypeRaw, ...): hành vi của chúng do phiên bản
+ *   dependency quyết định và đã có trục CODE_PIPELINE_VERSION + hash markdown options (`code`).
+ * - Chỉ gồm HÀM plugin; option đi kèm (filename, byFile/base, code) đã được băm riêng qua `file`,
+ *   `routesHash`, `base` và markdown config trong cache key.
+ */
+export const BUILTIN_TRANSFORM_PLUGINS: unknown[] = [
+  // remark local (thứ tự trong processor)
+  remarkContainer,
+  remarkMeta,
+  remarkCodeMeta,
+  remarkDemoMeta,
+  // rehype local (thứ tự trong processor)
+  rehypeSlug,
+  rehypeAutolinkHeadings,
+  rehypeLink,
+  rehypeImg,
+  rehypeDesc,
+  rehypeTaskList,
+  rehypeStrip,
+  rehypeText,
+  rehypeDemo,
+  rehypeCode,
+  rehypeApi,
+];
+
+/** Nhận dạng pipeline built-in, tính MỘT LẦN mỗi tiến trình; truyền vào `computePipelineHash`. */
+export const BUILTIN_TRANSFORM_HASH: string = hashPluginSources(BUILTIN_TRANSFORM_PLUGINS);
 
 const warnedDocgenFailures = new Set<string>();
 

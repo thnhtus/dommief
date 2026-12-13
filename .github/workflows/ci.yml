@@ -27,7 +27,12 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm -C packages/core build
-      - run: pnpm -C examples/docs build
+      # Workspace bin `dommief` trỏ tới packages/core/dist/cli.js — artifact chỉ được sinh ra sau
+      # `pnpm install` + build core. Trên runner sạch, pnpm bỏ qua link bin lúc install (ENOENT
+      # dist/cli.js), nên `pnpm -C examples/docs build` gãy `dommief: not found`. Gọi CLI đã build
+      # trực tiếp bằng node (giống webServer e2e) để không phụ thuộc shim .bin của workspace.
+      - run: node ../../packages/core/dist/cli.js build
+        working-directory: examples/docs
       - run: node scripts/smoke-tarball.mjs
 
   e2e:
