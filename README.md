@@ -76,6 +76,8 @@ export default defineConfig({
 | markdown.shiki | github themes | Shiki themes or false |
 | markdown.lineNumbers | false | Line numbers |
 | search.enabled | true | Client search index |
+| redirects | {} | Redirect map: `{ '/old': '/new' }` (relative to `base`) |
+| i18n.acceptLanguageRedirect | false | Redirect lần đầu theo `navigator.languages` (opt-in) |
 | plugins | [] | Plugin array |
 
 ## CLI
@@ -95,6 +97,10 @@ Flags: `--base`, `--outDir`, `--no-cache`, `--no-link-check`, `--config <path>`,
 - Theme override via `.dommief/theme/**`
 - i18n (base/suffix modes)
 - Client-side search (minisearch)
+- Redirect map (build-time HTML redirects + client redirect in dev)
+- Monorepo doc aggregation via `discoverDocDirs()` (opt-in, no implicit globbing)
+- Plugin hooks: `addVitePlugins`, `modifySearchDocuments` (see `docs/plugins.md`)
+- Pluralization in theme messages (`key_one` / `key_other`, via `Intl.PluralRules`)
 - SSG with SSR safety guard
 - Sitemap & robots.txt
 - Link checking
@@ -187,11 +193,39 @@ i18n: {
 
 Mặc định chỉ cảnh báo (gom nhóm: `Missing translations for N keys`). Trang thiếu bản dịch → route đó không được tạo, không có nội dung fallback.
 
-### Giới hạn v0.2
+### Pluralization
 
-- Không tự redirect theo `Accept-Language`.
+Theme messages có thể khai biến thể số nhiều theo hậu tố ICU: `key_one`, `key_other`, `key_zero`, `key_few`, `key_many`.
+`t(key, { count })` (hoặc `{ n }`) chọn biến thể bằng `Intl.PluralRules(locale)`; thiếu biến thể → dùng `key` gốc.
+
+```json
+{ "search.count_one": "{n} result", "search.count_other": "{n} results" }
+```
+
+`{count}` và `{n}` được thay tương đương.
+
+### Redirect lần đầu theo ngôn ngữ (opt-in)
+
+```ts
+i18n: { acceptLanguageRedirect: true },
+```
+
+Chỉ chạy khi visitor chưa tự chọn ngôn ngữ (localStorage `dommief:lang`) và đang ở locale mặc định; chọn locale theo
+tiền tố `navigator.languages` khớp locale có `base` riêng. Bấm vào link ngôn ngữ (có `hreflang`) sẽ ghi nhớ lựa chọn.
+
+### Redirect map (URL migration)
+
+```ts
+redirects: { '/guide/getting-started': '/docs/get-started', '/old': '/new' },
+```
+
+Build phát `dist/<old>/index.html` chứa `<meta http-equiv="refresh">` + canonical + `noindex` + script
+(giữ `?query`/`#hash`), để static host không trả 404 cho link cũ. Ở dev, client tự `location.replace` trước khi hydrate.
+Path trùng route thật bị bỏ qua kèm warning; redirect trỏ về chính nó bị từ chối lúc validate config.
+
+### Giới hạn
+
 - Slug không dịch (chỉ nội dung).
-- Không pluralization (chỉ `{n}`).
 - Google Fonts: chỉ dùng subset nếu riêng theme chọn.
 
 ## Theme override
