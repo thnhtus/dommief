@@ -42,15 +42,44 @@ export function useLocale(): string {
   return localeIdFor(site, pathname);
 }
 
-/** DM-913: `t(key, vars?)` tra `site.messages[locale]`; thiếu key → trả chính key (không throw); `{n}` thay bằng `vars.n`. */
+/**
+ * Giải message thuần (dễ unit-test). Thứ tự:
+ * 1. Nếu `vars.count` (hoặc `vars.n`) có mặt → thử key `\`${key}_${category}\`` theo `Intl.PluralRules(locale)`.
+ * 2. Key khớp được dùng; nếu không có, giữ `key` gốc (fallback an toàn).
+ * 3. Thay `{name}` bằng `vars.name`; `{count}`/`{n}` cũng thay.
+ * Key thiếu hoàn toàn → trả chính `key` (không throw).
+ */
+export function resolveMessage(
+  table: Record<string, string> | undefined,
+  key: string,
+  vars?: Record<string, string | number>,
+  locale = 'en-US',
+): string {
+  let resolvedKey = key;
+  const count = vars?.count ?? vars?.n;
+  if (count !== undefined) {
+    try {
+      const category = new Intl.PluralRules(locale || 'en').select(Number(count));
+      const candidate = `${key}_${category}`;
+      if (table?.[candidate] !== undefined) resolvedKey = candidate;
+    } catch {
+      // locale không hợp lệ → fallback key gốc
+    }
+  }
+  const raw = table?.[resolvedKey] ?? resolvedKey;
+  if (!vars) return raw;
+  // `{count}` và `{n}` tương đương: truyền một trong hai thì cả hai được thay.
+  const effective: Record<string, string | number> =
+    count !== undefined && vars.n === undefined ? { ...vars, n: count } : vars;
+  return raw.replace(/\{(\w+)\}/g, (m, k: string) => (k in effective ? String(effective[k]) : m));
+}
+
+/** DM-913 + plural: `t(key, vars?)` tra `site.messages[locale]`; thiếu key → trả chính key (không throw); `{n}` thay bằng `vars.n`. */
 export function useT(): (key: string, vars?: Record<string, string | number>) => string {
   const site = useSiteData();
   const locale = useLocale();
-  const table = site.messages?.[locale] ?? {};
-  return (key, vars) => {
-    const raw = table[key] ?? key;
-    return vars ? raw.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : raw;
-  };
+  const table = site.messages?.[locale];
+  return (key, vars) => resolveMessage(table, key, vars, locale);
 }
 
 export function useRouteMeta(): PageSummary {
