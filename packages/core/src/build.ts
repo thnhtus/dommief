@@ -14,6 +14,7 @@ import { collect, check, formatIssues } from './link-check.js';
 import { TransformCache, type CacheStats } from './cache.js';
 import { matchExclude } from './exclude.js';
 import { writeSitemapAndRobots, canonicalUrl } from './sitemap.js';
+import { writeRedirectPages } from './redirects.js';
 import type { TocItem } from './markdown/index.js';
 
 const ROOT_PLACEHOLDER = /<div id="root"><\/div>/;
@@ -102,6 +103,21 @@ emitters.push({
   },
 });
 
+// Redirect map: phát HTML redirect ở path nguồn (sau SSG để biết route thật).
+emitters.push({
+  name: 'redirects',
+  run: ({ config, outDir, routes, log }) => {
+    if (!config.redirects || Object.keys(config.redirects).length === 0) return;
+    writeRedirectPages({
+      outDir,
+      redirects: config.redirects,
+      base: config.base,
+      routePaths: new Set(routes.map((r) => r.path)),
+      log,
+    });
+  },
+});
+
 export interface StageTiming { stage: string; ms: number }
 
 /**
@@ -175,7 +191,10 @@ export async function runBuild({ root, config, host, log }: BuildOptions): Promi
   // cả build — build ssr dùng chung `dommiefPlugin` nên transform lại trang đã cache sẽ không
   // gọi lại `load()`, chỉ cần gắn collector ở MỖI lần `plugins()` để cả 2 lượt đều ghi được vo cùng Map).
   const textsByFile = new Map<string, import('./markdown/index.js').TextFragment[]>();
-  const plugins = () => [dommiefPlugin({ root, config, host, cache, collectTexts: (file, texts) => textsByFile.set(file, texts) })];
+  const plugins = () => [
+    dommiefPlugin({ root, config, host, cache, collectTexts: (file, texts) => textsByFile.set(file, texts) }),
+    ...(host.collectVitePlugins() as never[]),
+  ];
   const distDir = path.resolve(root, config.outDir);
 
   // DM-916: `requireParity` ép đủ bản dịch — fail TRƯỚC khi tốn thời gian build client/SSR.
@@ -329,6 +348,7 @@ export async function runBuild({ root, config, host, log }: BuildOptions): Promi
           texts: textsByFile.get(fileOf(r.id)) ?? [],
         }),
         config: { locales: config.locales },
+        hooks: host,
       });
       const searchDir = path.join(distDir, 'search-index');
       fs.mkdirSync(searchDir, { recursive: true });

@@ -120,3 +120,26 @@ describe('library preset config (DM-921)', () => {
     }
   });
 });
+
+describe('redirects config', () => {
+  it('defaults to an empty map', () => {
+    expect(resolve({}).redirects).toEqual({});
+  });
+
+  it('normalizes trailing slashes on both sides', () => {
+    expect(resolve({ redirects: { '/old/': '/new/' } }).redirects).toEqual({ '/old': '/new' });
+    expect(resolve({ redirects: { '/old': '/new' } }).redirects).toEqual({ '/old': '/new' });
+  });
+
+  it('rejects non-absolute paths with config_invalid', () => {
+    const e = fail(() => resolve({ redirects: { old: '/new' } }));
+    expect(e.code).toBe('config_invalid');
+    expect(e.message).toContain('redirects');
+  });
+
+  it('rejects self-referencing redirect', () => {
+    const e = fail(() => resolve({ redirects: { '/a': '/a/' } }));
+    expect(e.code).toBe('config_invalid');
+    expect(e.message).toContain('chính nó');
+  });
+});

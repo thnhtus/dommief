@@ -74,6 +74,8 @@ export function dommiefSitePlugin(state: DommiefState): Plugin {
           frontmatter,
           search: { enabled: config.search.enabled },
           messages,
+          redirects: config.redirects,
+          acceptLanguageRedirect: config.i18n.acceptLanguageRedirect,
         },
         meta,
       });

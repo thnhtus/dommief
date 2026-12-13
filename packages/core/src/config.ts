@@ -74,8 +74,24 @@ export const ConfigSchema = z
       .object({
         requireParity: z.boolean().default(false),
         allowSingleLocale: z.array(z.string()).default([]),
+        /** Redirect lần đầu theo `navigator.languages` khi visitor chưa tự chọn ngôn ngữ. Opt-in. */
+        acceptLanguageRedirect: z.boolean().default(false),
       })
-      .default({ requireParity: false, allowSingleLocale: [] }),
+      .default({ requireParity: false, allowSingleLocale: [], acceptLanguageRedirect: false }),
+    /** Redirect map: `{ '/old': '/new' }` (path tương đối base). Phát HTML redirect lúc build và redirect phía client ở dev. */
+    redirects: z
+      .record(z.string(), z.string())
+      .default({})
+      .superRefine((map, ctx) => {
+        for (const [from, to] of Object.entries(map)) {
+          if (!from.startsWith('/') || !to.startsWith('/')) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: `redirects "${from}" → "${to}" phải bắt đầu bằng "/"` });
+          }
+          if (trimSlash(from) === trimSlash(to)) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: `redirects "${from}" trỏ về chính nó` });
+          }
+        }
+      }),
     plugins: z.array(z.any()).default([]),
   })
   .strict();
@@ -101,7 +117,9 @@ export interface ResolvedConfig extends RouteConfig {
   sitemap: false | { hostname: string; exclude: string[] };
   robots: boolean;
   search: { enabled: boolean };
-  i18n: { requireParity: boolean; allowSingleLocale: string[] };
+  i18n: { requireParity: boolean; allowSingleLocale: string[]; acceptLanguageRedirect: boolean };
+  /** DM-redirects: map path nguồn → path đích (đã normalize bỏ `/` cuối). */
+  redirects: Record<string, string>;
   markdown: { shiki: false | { themes: { light: string; dark: string } }; lineNumbers: boolean };
   plugins?: DommiefPlugin[];
 }
@@ -210,6 +228,7 @@ export function resolveConfig(userConfig: UserConfig, opts: ResolveOptions): Res
     robots: c.robots ?? c.sitemap !== false,
     search: c.search,
     i18n: c.i18n,
+    redirects: normalizeRedirects(c.redirects),
     markdown: c.markdown,
     plugins: (c.plugins ?? []) as DommiefPlugin[],
   };
@@ -249,6 +268,19 @@ function resolveLocales(
     }
     return { id: l.id, name, base, suffix: '' };
   });
+}
+
+/** Bỏ `/` cuối (trừ `/`) để so khớp ổn định với `stripBase(...)` của client. */
+function normalizeRedirects(map: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [from, to] of Object.entries(map)) {
+    out[trimSlash(from)] = trimSlash(to);
+  }
+  return out;
+}
+
+function trimSlash(p: string): string {
+  return p.length > 1 ? p.replace(/\/+$/, '') || '/' : p;
 }
 
 function formatKeyPath(keyPath: (string | number)[]): string {

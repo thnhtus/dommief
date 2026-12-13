@@ -56,6 +56,10 @@ export interface SiteData {
   search?: { enabled: boolean };
   /** DM-913: messages per locale (theme-default en-US + vi-VN). Optional — các theme khác có thể không dùng. */
   messages?: Record<string, Record<string, string>>;
+  /** Redirect map opt-in: path nguồn → path đích. */
+  redirects?: Record<string, string>;
+  /** Opt-in: redirect lần đầu theo `navigator.languages`. */
+  i18n?: { acceptLanguageRedirect?: boolean };
 }
 
 /** Phần config mà tầng route cần — ResolvedConfig (DM-201) thoả cấu trúc này. */

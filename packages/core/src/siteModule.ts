@@ -14,6 +14,10 @@ export interface SiteModuleConfig {
   search?: { enabled: boolean } | undefined;
   /** DM-913: messages đã merge (en-US base + locale) cho từng locale. */
   messages?: Record<string, Record<string, string>> | undefined;
+  /** Redirect map opt-in: path nguồn → path đích (client redirect ở dev/SPA fallback). */
+  redirects?: Record<string, string> | undefined;
+  /** Opt-in: redirect lần đầu theo `navigator.languages`. */
+  acceptLanguageRedirect?: boolean | undefined;
 }
 
 /** `meta[id]` cho mỗi route: do caller tính sẵn (sitePlugin dùng `extractPageSummary`, #12 — một nguồn sự thật, không đọc `.md?meta` lần nữa qua import). */
@@ -38,6 +42,8 @@ export function createSiteModule({ routes, config, meta }: { routes: Route[]; co
     routes: routesById,
     search: config.search ?? { enabled: true },
     ...(config.messages ? { messages: config.messages } : {}),
+    ...(config.redirects && Object.keys(config.redirects).length ? { redirects: config.redirects } : {}),
+    ...(config.acceptLanguageRedirect ? { i18n: { acceptLanguageRedirect: true } } : {}),
   };
   const json = JSON.stringify(head);
   return `export default {
