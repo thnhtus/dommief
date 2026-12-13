@@ -7,6 +7,8 @@ export type { Route, RouteTable, RouteConfig, SiteData, ResolvedLocale } from '.
 export { buildNav, buildSidebar, paginate, parseFrontmatter } from './siteFeatures.js';
 export type { FrontmatterMap, PaginationResult } from './siteFeatures.js';
 export { scanComponents, findComponentEntry, buildLibraryAlias } from './library.js';
+export { discoverDocDirs } from './workspace.js';
+export type { DiscoverDocDirsOptions } from './workspace.js';
 export type { ComponentInfo } from './library.js';
 export { transformMarkdown } from './markdown/index.js';
 export { rehypeApi, buildApiTable, clearApiCache, hashFileContent } from './markdown/rehype-api.js';
