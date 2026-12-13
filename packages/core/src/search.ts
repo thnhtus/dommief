@@ -26,6 +26,8 @@ export interface BuildSearchIndexOptions {
   routes: Route[];
   loadPageMeta: (route: Route) => PageMeta | Promise<PageMeta>;
   config: { locales: ResolvedLocale[] };
+  /** Plugin host để chạy `modifySearchDocuments` trước khi index (dev server hiện không truyền). */
+  hooks?: { applyModifySearchDocuments(docs: SearchDocument[], ctx: { locale: string }): SearchDocument[] };
 }
 
 export interface BuildSearchIndexResult {
@@ -35,7 +37,7 @@ export interface BuildSearchIndexResult {
 }
 
 export async function buildSearchIndex(opts: BuildSearchIndexOptions): Promise<BuildSearchIndexResult> {
-  const { routes, loadPageMeta, config } = opts;
+  const { routes, loadPageMeta, config, hooks } = opts;
   const cfg = createMiniSearchConfig();
   const defaultLocale = config.locales[0]?.id;
   const localesOut: Record<string, unknown> = {};
@@ -117,11 +119,12 @@ export async function buildSearchIndex(opts: BuildSearchIndexOptions): Promise<B
         });
       }
     }
-    ms.addAll(docs);
+    const finalDocs = hooks ? hooks.applyModifySearchDocuments(docs, { locale: loc.id }) : docs;
+    ms.addAll(finalDocs);
     const json = ms.toJSON();
     localesOut[loc.id] = json;
     const bytes = Buffer.byteLength(JSON.stringify(json));
-    stats[loc.id] = { docs: docs.length, bytes, pages: locRoutes.length };
+    stats[loc.id] = { docs: finalDocs.length, bytes, pages: locRoutes.length };
     manifestLocales[loc.id] = `/search-index/${loc.id}.json`;
   }
 

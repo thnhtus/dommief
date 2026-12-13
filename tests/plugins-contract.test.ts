@@ -83,3 +83,39 @@ describe('plugins contract (DM-934/936)', () => {
     expect(host.collectHtmlHeadTags()).toEqual(['ok']);
   });
 });
+
+describe('plugin hooks expansion: addVitePlugins / modifySearchDocuments', () => {
+  it('collects vite plugins flattened and in registration order', () => {
+    const host = createPluginHost([
+      definePlugin({ name: 'v1', addVitePlugins: () => ({ name: 'vp1' }) }),
+      definePlugin({ name: 'v2', addVitePlugins: () => [{ name: 'vp2' }, [{ name: 'vp3' }]] }),
+      definePlugin({ name: 'v3' }),
+    ]);
+    expect(host.collectVitePlugins()).toEqual([{ name: 'vp1' }, { name: 'vp2' }, { name: 'vp3' }]);
+  });
+
+  it('modifySearchDocuments chains and receives the locale', () => {
+    const seen: string[] = [];
+    const doc = (id: string) => ({
+      id, routeId: id, path: `/${id}`, pageTitle: id, sectionTitle: id,
+      paraId: 0, value: id, pageKey: id, sectionKey: `${id}::0`,
+    });
+    const host = createPluginHost([
+      definePlugin({
+        name: 's1',
+        modifySearchDocuments: (docs, ctx) => { seen.push(ctx.locale); return docs.filter((d) => d.id !== 'drop'); },
+      }),
+      definePlugin({ name: 's2', modifySearchDocuments: (docs) => docs.map((d) => ({ ...d, value: d.value.toUpperCase() })) }),
+    ]);
+    const out = host.applyModifySearchDocuments([doc('drop'), doc('keep')], { locale: 'vi-VN' });
+    expect(seen).toEqual(['vi-VN']);
+    expect(out.map((d) => d.value)).toEqual(['KEEP']);
+  });
+
+  it('hooks that return undefined keep the previous value', () => {
+    const host = createPluginHost([definePlugin({ name: 'noop', modifySearchDocuments: () => undefined })]);
+    const docs = [{ id: 'x' }] as never[];
+    expect(host.applyModifySearchDocuments(docs, { locale: 'en-US' })).toBe(docs);
+    expect(createPluginHost([definePlugin({ name: 'none' })]).collectVitePlugins()).toEqual([]);
+  });
+});

@@ -23,7 +23,7 @@ cli.command('dev', 'start dev server')
     const host = createPluginHost(config.plugins ?? []);
     const server = await createServer({
       root,
-      plugins: [dommiefPlugin({ root, config, host })],
+      plugins: [dommiefPlugin({ root, config, host }), ...(host.collectVitePlugins() as never[])],
       server: { port: Number(opts.port ?? config.dev.port) },
     });
     await server.listen();

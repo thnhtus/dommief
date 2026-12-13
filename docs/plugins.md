@@ -25,6 +25,8 @@ export default defineConfig({ plugins: [banner] });
 | `addRemarkPlugins()` | — | one plugin or an array | when the markdown pipeline is assembled |
 | `addRehypePlugins()` | — | one plugin or an array | when the markdown pipeline is assembled |
 | `addHtmlHeadTags()` | — | one tag or an array of tags | while transforming `index.html` |
+| `addVitePlugins()` | — | one Vite plugin or an array (nested arrays flattened) | when the Vite plugin list is assembled for client + SSR builds and the dev server |
+| `modifySearchDocuments(docs, ctx)` | `SearchDocument[]`, `{ locale }` | replacement docs or `void` | before a locale's search index is built (build only) |
 | `onBuildEnd(ctx)` | `{ config, outDir, routes }` | — (may be async) | once, after SSG/emitters finish |
 
 `setup(host)` can also tap any hook manually via `host.modifyRoutes.tap(name, fn)`.
@@ -35,8 +37,27 @@ export default defineConfig({ plugins: [banner] });
   `modifyConfig` chain: each plugin receives the previous plugin's result.
 - `addRemarkPlugins`/`addRehypePlugins`/`addHtmlHeadTags` are additive; returning an array
   flattens into the list.
+- `addVitePlugins` is additive and flattened; returned plugins are appended after the built-in
+  Dommief plugin for both the client and SSR builds and the dev server.
+- `modifySearchDocuments` chains per locale: each plugin receives the previous plugin's result;
+  returning `undefined` keeps it. Use it to drop, reorder, or rewrite indexed documents
+  (e.g. strip boilerplate, boost section titles) without forking the search pipeline.
 - `onBuildEnd` hooks are awaited sequentially in registration order. A throw fails the build.
 - `setup` returning a Promise throws `plugin_setup_async` (a tapped hook would otherwise never run).
+
+## Example: search documents + extra Vite plugin
+
+```ts
+import { defineConfig, definePlugin } from 'dommief';
+
+const tweak = definePlugin({
+  name: 'tweak',
+  addVitePlugins: () => ({ name: 'my-virtual', resolveId: (id) => (id === 'virtual:mine' ? id : null), load: (id) => (id === 'virtual:mine' ? 'export default 1' : null) }),
+  modifySearchDocuments: (docs) => docs.filter((d) => !d.path.startsWith('/changelog')),
+});
+
+export default defineConfig({ plugins: [tweak] });
+```
 
 ## Limits
 
