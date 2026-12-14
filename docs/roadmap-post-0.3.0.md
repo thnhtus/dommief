@@ -1,73 +1,76 @@
-# Roadmap sau v0.3.0
+# Roadmap after v0.3.0 — DM-930…DM-939
 
-**Ngày đánh giá:** 2026-11-27 · **Baseline:** tag `v0.3.0`, repo `thnhtus/dommief`.
+Scope: the next lines of work after the v0.3.0 library preset baseline. Tracking: one epic issue + 10 task issues; each group gets its own milestone when work starts. Sizes are assumptions (S ≈ 0.5–1 day, M ≈ 1–3 days), not including review/CI queue.
 
-> **Cập nhật trạng thái 2026-12-12:** Các hạng mục v0.4.0/v0.5.0 trong roadmap này đã triển khai và verify trên HEAD (PR #143; commits `2abb3a5`, `229db9b`, `c9a375d`, `e62669b`): DemoCard + i18n nhãn demo (DM-930/931/932/933), plugin docs + contract test (DM-934/935/936). Nhóm discovery DM-937/938/939 **defer**, không làm cho tới khi có adopter evidence — xem `docs/discovery/README.md`. Bằng chứng đóng issue #116–#134: `openspec/changes/close-v040-v050-tracking-issues/issue-verification.md`.
+## Baseline verified (2026-11-27, master @ v0.3.0)
 
-## Recommendation
+Data from `gh issue list --state all` + repo inventory. The decisions here only need open issues, current docs, package capabilities and tests.
 
-**Ưu tiên v0.4.0: hoàn thiện trải nghiệm tiêu thụ library bằng `DemoCard` + dịch nhãn demo; tiếp đó nâng độ tin cậy và khả năng tùy biến của pipeline qua plugin API được tài liệu hóa.** Chưa nên làm iframe/playground hoặc tự sinh route cho mọi component: đó là bề mặt sản phẩm lớn (sandbox/runtime/security) trong khi chưa có bằng chứng nhu cầu/issues công khai. Giữ core nhỏ; mỗi capability library là opt-in hoặc ở theme/plugin.
+- **v0.3.0 iOS feels done enough:** library preset has config/manifest, demo source+title, auto API, package import alias, example + E2E and docs (see `docs/library-plan.md`).
+- **Polish Pass 2026-11-3 done:** no unchecked item left in `docs/ui-overhaul/` except items outside scope.
+- **The test suite is wide but casual:** about 47 files/283 unit tests + Playwright projects for `docs`/`library`; no test that runs automated tests against the published `dist`.
+- **No open issues to date:** no concrete CI complaints/debt recorded anywhere, so the ideas below are opportunity assessments, not fixes for known user pain.
 
-## Đã xác minh
+## P0 — polish the published package
 
-- README định vị Dommief là thay dumi cho component libraries, đồng thời lightweight Vite-native docs/demo generator.
-- `CHANGELOG.md` và `docs/library-plan.md` ghi v0.3.0 hoàn tất preset library: `library.demoDir`, `library.api`, `library.importName`; demo file/title, auto API, alias, `examples/library`, E2E.
-- Core hiện có filesystem markdown routing (`packages/core/src/routes.ts`), plugin hooks (`packages/core/src/plugins.ts`), client demo (`packages/core/src/client/Demo.tsx`), rehype demo (`packages/core/src/markdown/rehype-demo.ts`), API transform (`packages/core/src/markdown/rehype-api.ts`), theme slots/locales (`packages/core/theme-default/locales/`). Sitemap/search/cache/link check đã có theo README và source inventory.
-- Release `v0.3.0` đã public; GitHub open issues = 0, recent releases chỉ tới v0.3.0. Do đó roadmap dưới đây là đề xuất mới, không phải backlog đã được xác nhận.
-- `docs/library-plan.md` xác nhận các giới hạn còn lại: không auto-route khi thiếu markdown, không iframe/playground, không aggregate monorepo `packages/*/src`, demo labels chưa dịch, chưa có `DemoCard`.
-- Working tree lúc khảo sát có thay đổi sẵn ở `.pi/taste/taste/taste.md`; tài liệu này không đụng file đó.
+- **DM-930 Silent dist CI build**
+  - **Problem:** production output `packages/core/dist` is built by `test-e2e.yml` and archived to source; no job ever runs a real build with an output or asserts the artifacts.
+  - **Idea:** add a job that runs `pnpm build` in `packages/core`, checks `dist/index.js`, `dist/client/*`, generated pages and search index exist and are non-empty after build.
+  - **Acceptance hint:** CI fails when an artifact is missing/empty; local docs build can point `dist` to the artifact.
 
-## Giả định / cần kiểm chứng trước khi chốt
+## P1 — 1.0 safety net
 
-- Chưa có dữ liệu người dùng, telemetry hay issue mở để xếp hạng nhu cầu; thứ tự phản ánh khoảng trống đã công bố và chi phí/rủi ro tương đối.
-- Giả định `DemoCard` có thể là composition/theme-level, không cần runtime sandbox. Nếu thiết kế hiện tại không hỗ trợ composition sạch, thu hẹp thành API hiển thị demo theo convention, không mở rộng core router.
-- Plugin hooks tồn tại nhưng mức ổn định/độ bao phủ docs chưa được audit sâu; epic plugin chỉ bắt đầu sau inventory API và compatibility review.
-- Không xác nhận được số lượng adopters hoặc nhu cầu monorepo/iframe; những hạng mục này là discovery, không cam kết release.
+- **DM-931 Core API review before 1.0**
+  - **Problem:** public API is still small but there is no ADR or versioning note.
+  - **Idea:** freeze the exported surface, write an ADR for semver, notes for what may change and a migration guide if there is a breaking change.
+- **DM-932 Full Vite plugin mode (dev + preview)**
+  - **Problem:** the repo ships a dev plugin only; preview is via an unexported internal plugin and a standalone build.
+  - **Idea:** `dommief` config type gains `mode: 'dev' | 'preview' | 'build' | 'all'`; a single Vite setup runs all modes, including middleware for preview server.
+  - **Acceptance hint:** in preview mode the page is served like the build, with a real port, `ctrl+c` stops it.
 
-## Ưu tiên và phases
+## P1 — Django
 
-### P0 — DX nhỏ, giá trị rõ: DemoCard và demo labels (v0.4.0)
+- **DM-933 Theme plugin API + default theme source**
+  - **Problem:** the theme package has slots/components but no documented stable theme API; default theme is not public.
+  - **Idea:** document a theme kit (slots, renderers, `site`, `ctx`), publish a `theme-default` package as the canonical example, with a real sample repo.
+  - **Acceptance hint:** a theme can be replaced without touching core; docs show the full plugin surface.
 
-**Epic:** Component-library demo ergonomics. Ưu tiên vì đây là hai hạn chế được release note nêu thẳng, tăng chất lượng demo mà không cần sandbox hoặc đổi route.
+## P2 — when there is real use
 
-1. **DM-930 — Chốt contract DemoCard** (S, trước implementation). Đọc `packages/core/src/markdown/rehype-demo.ts`, `packages/core/src/client/Demo.tsx`, `packages/core/src/markdown/index.ts`, `packages/core/theme-default/layouts/DemoLayout.tsx`. Quyết định semantics/props và fallback; API phải additive, không đổi markup mặc định hiện có. **AC:** spec ngắn liệt kê rendering, title, source/code action, error state, SSR; fixture Markdown có expected output. **Test:** unit fixture qua markdown pipeline.
-2. **DM-931 — Implement DemoCard theo theme/pipeline hiện hữu** (M, sau DM-930). Chỉ thêm transform/render cần thiết; tránh dependency, iframe hoặc evaluator. **AC:** docs có thể nhóm demos theo card; title/source hiện đúng; source thiếu vẫn ra cảnh báo hiện hành; SSR build không phụ thuộc `window`; nội dung demo hiện có giữ nguyên. **Tests:** rehype transform tests + `examples/library` build/E2E.
-3. **DM-932 — i18n cho nhãn demo** (S, độc lập với DM-931). Thay text cứng tại `packages/core/src/client/Demo.tsx` bằng message/theme locale mechanism hiện có; bổ sung key cho `packages/core/theme-default/locales/en-US.json` và `vi-VN.json`, fallback locale rõ ràng. Lưu ý: nhãn đang nằm trong core client (`packages/core/src/client/Demo.tsx`) chứ không phải theme-default, nên cần chốt cách DomDemo nhận message (prop từ layout hay import `useT` từ `theme-api.tsx` — cái sau tạo phụ thuộc core-client → theme-api, phải kiểm SSR). **AC:** View code/Copy/feedback (nếu có) được dịch; locale chưa khai key fallback an toàn; không thay hành vi copy. **Tests:** component test hai locale và fallback.
-4. **DM-933 — Dogfood + compatibility** (S). Mở rộng `examples/library` và `e2e/library.spec.ts`; giữ docs preset fixture. **AC:** demo thường lẫn DemoCard render, locale EN/VI assertions, keyboard activation/focus có thể thao tác; `preset: 'docs'` snapshot/behavior không đổi. **Tests:** unit, typecheck, lint, build, Playwright suite.
+- **DM-934 Optional monorepo workspace**
+  - **Problem:** repo is a single package; a Vite docs generator does not yet need a workspace.
+  - **Idea:** turn the repo into a workspace only if there is a real need to split theme/plugin out of core; keep `packages/core` as the published package.
+- **DM-935 Config-driven docs playground**
+  - **Problem:** there is no demo live editor; users can only edit the source and rebuild.
+  - **Idea:** optional dev plugin that starts `sandbox` for a component + markdown page; skip if iframe/sandbox is not worth maintaining.
+- **DM-936 Integration tests for theme/react == core**
+  - **Problem:** React adapter coverage is indirect through Playwright, no direct component test against `react`.
+  - **Idea:** add a unit test layer mounting hooks/renderers in a controlled environment; gate when it is stable.
+- **DM-937 Discovery: real Vite pain**
+  - **Problem:** there is no direct data on the biggest pain for Vite users.
+  - **Idea:** short, opted-in survey/interviews; then decide whether to change the preset, plugin or CLI.
+- **DM-938 Build-time chart + TS screen lazy loading**
+  - **Problem:** current loading is React lazy at route level; charts/TS screens may need build-time chunking.
+  - **Idea:** evaluate content-aware chunking: chart pages, heavy components.
+- **DM-939 Discovery: CSS preset and TS docs**
+  - **Problem:** CSS granularity may be fixed at package level; there is no "main theme CSS + plugin CSS" model.
+  - **Idea:** survey CSS users; if needed, split CSS files by theme/plugin and document the cascade.
 
-### P1 — Plugin API rõ ràng, nền tảng mở rộng (v0.5.0 candidate)
+## Out of scope
 
-**Epic:** Vite-native extensibility without core growth. Plugin host đã có (`packages/core/src/plugins.ts`); đầu tư docs/contracts trước khi thêm nhiều tích hợp built-in.
+No migration of the runtime/event model; no automatic changelog generator; no plugin marketplace; no AI writing.
 
-5. **DM-934 — Inventory và freeze contract plugin hiện hữu** (S). Đọc `packages/core/src/plugins.ts`, `packages/core/src/config.ts`, `packages/core/src/index.ts`, tests liên quan; lập bảng hooks, thứ tự, dữ liệu vào/ra, error semantics. **AC:** mọi hook public được export có type/docs hoặc ghi rõ internal; test chứng minh thứ tự và plugin lỗi. Không đổi API chỉ để “chuẩn hóa” nếu không có lỗi thực tế.
-6. **DM-935 — Viết hướng dẫn plugin tối thiểu** (S, sau DM-934). Thêm `docs/plugins.md` và link từ README; một plugin ví dụ transform/modify routes theo hook đã có. **AC:** ví dụ chạy trong Vite config, types compile; docs ghi giới hạn SSR/dev/build và compatibility; không thêm plugin registry hay package mới. **Tests:** typecheck example hoặc fixture build.
-7. **DM-936 — Plugin compatibility test matrix** (M). Bổ sung tests cho hook ordering, route invariants, lỗi plugin có context; test plugin không làm biến dạng `preset: 'docs'`. Chỉ sửa hành vi nếu test xác nhận bug. **AC:** contract quan trọng có regression test; không thêm abstraction runtime cho từng hook.
+## Release gates and sequencing
 
-### P2 — Discovery; chưa đưa vào cam kết release
+- **v0.4.0:** DM-930 → DM-931/DM-932 → DM-933. Ship when the tests above are green; README/docs/changelog; semver patch/minor based on the real public API. Do not release a breaking change to v0.3.0 without a migration note.
+- **v0.5.0 candidate:** DM-934 → DM-935/DM-936; may be merged into v0.4.0 if small, but must not block v0.4.0.
+- DM-937 is parallel discovery; DM-938/DM-939 have no release target yet.
+- Global checks per the repo scripts: `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test:e2e`; run E2E on the configured/in-use port, do not open a duplicate port.
 
-8. **DM-937 — Thu thập 3–5 workflow thực tế của adopters** (S, trước monorepo). Xác nhận workspace/package layouts, route mong muốn, alias/build command và scale; ghi quyết định cùng ví dụ anonymized. **AC:** có evidence đủ để chọn/loại monorepo support; không có adopter thì giữ ngoài roadmap.
-9. **DM-938 — Spike monorepo aggregation, chỉ khi DM-937 xác nhận** (M). Khảo sát `packages/core/src/routes.ts` và config `docDirs`; đề xuất cách khai báo nhiều nguồn rõ ràng, không glob ngầm mọi `packages/*/src`. **AC:** prototype/fixture chứng minh collision, locale, component API và alias semantics; có ước lượng ảnh hưởng dev watch/SSG. Không merge implementation trong spike.
-10. **DM-939 — Quyết định auto-route khi thiếu Markdown** (S, chỉ sau usage evidence). Trước hết thử hướng plugin/helper opt-in, không bật mặc định. **AC:** có demand và proposal route stability/slug/nav; nếu không, đóng bằng quyết định “không làm” để tránh scope creep.
+## Risks and dependencies
 
-## Không ưu tiên ở roadmap này
-
-- **Iframe/playground/sandbox:** runtime isolation, dependency provisioning, lifecycle và security tạo sản phẩm lớn; chưa có nhu cầu xác thực. Chỉ xem xét khi có yêu cầu cụ thể và threat model.
-- **Auto-route khi thiếu `.md`:** phá mô hình docs-first và tăng bất ngờ routing; cân nhắc opt-in plugin sau DM-939.
-- **Monorepo `packages/*/src` aggregation:** không đoán cấu trúc workspace; discovery trước.
-- **Search/sitemap/robots/link-check/SSG/cache hoặc i18n base/suffix:** đã hiện diện, không lặp thành roadmap; chỉ nhận bug/quality task có evidence.
-- Không nâng dependency hoặc thêm framework UI cho DemoCard trước khi chứng minh khả năng hiện tại thiếu gì.
-
-## Release gates và sequencing
-
-- **v0.4.0:** DM-930 → DM-931/DM-932 → DM-933. Ship khi tests trên; README/docs/changelog; semver patch/minor theo API public thực tế. Không release nếu thay đổi phá v0.3.0 mà chưa có migration note.
-- **v0.5.0 candidate:** DM-934 → DM-935/DM-936; có thể gộp v0.4.0 nếu scope nhỏ, nhưng không chặn v0.4.0.
-- DM-937 là discovery song song; DM-938/DM-939 chưa nhận target release.
-- Global checks theo scripts repo: `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test:e2e`; chạy E2E trên port đã cấu hình/đang dùng, không tự mở port trùng.
-
-## Rủi ro và phụ thuộc
-
-- **API churn:** DemoCard có thể đóng băng API UI không cần thiết. Giảm bằng contract/spec trước và composition ưu tiên.
-- **Docs preset regression:** thay transform/client demo có thể ảnh hưởng preset mặc định; giữ fixture regression và bảo đảm opt-in khi phù hợp.
-- **Locale consistency:** message runtime cần khớp định dạng hiện có; fallback và SSR phải test.
-- **Plugin API overreach:** inventory có thể cho thấy hooks chưa đủ ổn định; khi đó chỉ tài liệu hóa phần ổn định, chưa hứa compatibility dài hạn.
-- **Evidence yếu:** không có open issues là ảnh chụp hiện tại, không chứng minh người dùng không cần monorepo/playground. Discovery là điều kiện để xếp các ý đó lên P2.
+- **API churn:** DemoCard may freeze the UI API unnecessarily. Reduce by contract/spec first and composition first.
+- **Docs preset regression:** changing the transform/client demo may affect the default preset; keep a regression fixture and ensure opt-in where appropriate.
+- **Locale consistency:** runtime messages must match the existing format; fallback and SSR must be tested.
+- **Plugin API overreach:** the inventory may show hooks are not stable enough; then only document the stable part, do not promise long-term compatibility.
+- **Weak evidence:** having no open issues is a current snapshot, it does not prove users do not need a monorepo/playground. Discovery is the condition for moving those ideas to P2.

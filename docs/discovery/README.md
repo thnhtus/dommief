@@ -1,19 +1,19 @@
 # Discovery records (DM-937 / DM-938 / DM-939 / DM-945)
 
-Trạng thái: **defer** — chưa có adopter/user research để chứng minh nhu cầu. Quyết định này được ghi lại để tránh scope creep trong v0.4.0; mở lại khi có evidence thực tế.
+Status: **defer** — no adopter/user research yet to prove demand. These decisions are recorded to avoid scope creep in v0.4.0; reopen them when there is real evidence.
 
 ## DM-937 — Adopter workflows (discovery)
 
-**Defer.** Không có phát hiện từ task/issue nào trong repo yêu cầu documentation site tích hợp blog/docs site riêng biệt, theme riêng hoặc custom app shell. Không có phỏng vấn adopter nào được thực hiện. Không build tính năng mới; giữ plugin hooks (`docs/plugins.md`) đủ để adopter tự mở rộng. Mở lại khi có ≥2 adopter request cùng dạng workflow.
+**Defer.** No task or issue in this repo asks for a docs site that embeds a separate blog/docs site, a custom theme, or a custom app shell. No adopter interviews were run. No new feature was built; the plugin hooks (`docs/plugins.md`) are enough for adopters to extend the site themselves. Reopen when ≥2 adopters request the same kind of workflow.
 
 ## DM-938 — Monorepo aggregation spike
 
-**Defer.** Repo này là một package selection (single site, single `dommief.config.ts`). Không có dữ liệu về nhu cầu aggregate nhiều package trong cùng một output; `packages` array đã hỗ trợ nhiều gói trong một site. Không thêm monorepo-specific resolver/aggregator. Mở lại khi có issue/PR yêu cầu aggregate cross-repo.
+**Defer.** This repo is a single package (one site, one `dommief.config.ts`). There is no data on demand for aggregating multiple packages into one output; the `packages` array already supports several packages in one site. No monorepo-specific resolver/aggregator was added. Reopen when an issue/PR asks for cross-repo aggregation.
 
 ## DM-939 — Auto-route from content tree
 
-**Defer.** Cấu hình nav/sidebar hiện tại là explicit (`docs/.dommief/config.ts`) và đã có test coverage (`tests/routes.test.ts`). Auto-route từ content tree làm thay đổi UX và có nguy cơ tạo route trùng; chưa có adopter signal. Không implement. Mở lại khi có request cụ thể cho "zero-config docs".
+**Defer.** The current nav/sidebar config is explicit (`docs/.dommief/config.ts`) and already has test coverage (`tests/routes.test.ts`). Auto-routing from the content tree changes the UX and risks duplicate routes; there is no adopter signal. Not implemented. Reopen when there is a concrete request for "zero-config docs".
 
-## DM-945 — Discovery route migration & search use cases
+## DM-945 — Discovery: route migration & search use cases
 
-**Defer.** Chưa có adopter nào cung cấp bằng chứng về nhu cầu migration URL, broken inbound links, hay giới hạn nhà cung cấp search/kích thước index. Phần khảo sát trong `docs/roadmap-opportunities.md` (DM-945) mới dừng ở câu hỏi dành cho adopter và rà soát docs/examples; không thay đổi code search hay routing. Mở lại khi có ≥2 adopter nêu cùng vấn đề về URL migration, inbound links hoặc search scale.
+**Defer.** No adopter has provided evidence of a need for URL migration, broken inbound links, or search-provider/index-size limits. The survey in `docs/roadmap-opportunities.md` (DM-945) only reached the adopter questions and a review of docs/examples; no search or routing code changed. Reopen when ≥2 adopters report the same problem with URL migration, inbound links, or search scale.

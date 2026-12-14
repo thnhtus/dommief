@@ -12,5 +12,18 @@
 | [`../agents/ProjectRules.md`](../agents/ProjectRules.md) | **adapter** — §1 nguồn sự thật · §2 guardrail · §3 nhánh · §7 lệnh (project tự viết, không dịch sẵn) |
 | [`agents/{Role}.md`](./agents/) | quy trình của từng role |
 | [`tasks/README.md`](./tasks/README.md) | bố cục task doc + template |
-| [`../library-preset.md`](../library-preset.md) | preset `library` (chỉ có bản tiếng Anh — chưa dịch) |
 | [`srs/`](./srs/README.md) · [`fsd/`](./fsd/README.md) · [`api/`](./api/README.md) | artifact tham chiếu của project (chỉ đọc, không sửa) |
+
+## Tài liệu sản phẩm & kế hoạch
+
+| File | Nội dung |
+| --- | --- |
+| [`library-preset.md`](./library-preset.md) | preset `library` — bố cục thư mục, `demoDir`/`api`/`importName`, giới hạn |
+| [`plugins.md`](./plugins.md) | hợp đồng plugin — `addVitePlugins`, `modifyRoutes`, `modifySearchDocuments`, `addHtmlHeadTags` |
+| [`demo-card.md`](./demo-card.md) | `<DemoCard>` — gom nhiều demo dưới một tiêu đề, chỉ là wrapper (không sandbox/iframe) |
+| [`../i18n-plan.md`](../i18n-plan.md) | kế hoạch Phase 9 — i18n hoàn chỉnh, issue #97, milestone v0.2.0 |
+| [`../library-plan.md`](../library-plan.md) | kế hoạch Phase 10 — library preset hoàn chỉnh, issue #108, milestone v0.3.0 |
+| [`../roadmap-post-0.3.0.md`](../roadmap-post-0.3.0.md) | roadmap v0.4.0 / v0.5.0 + trạng thái đã verify |
+| [`roadmap-opportunities.md`](./roadmap-opportunities.md) | cơ hội mở rộng ngoài roadmap, khảo sát 2026-11-27 ([EN](../roadmap-opportunities.md)) |
+| [`discovery/`](./discovery/README.md) | discovery DM-937/938/939/945 — tất cả **defer**, chưa có bằng chứng adopter ([EN](../discovery/README.md)) |
+| [`../ui-overhaul/`](../ui-overhaul/00-system-inventory.md) | gói 11 phase rà soát UI — **defer (2026-12-10)**, giữ làm tham chiếu (chỉ có bản tiếng Anh) |
