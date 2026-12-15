@@ -24,5 +24,18 @@ export default defineConfig({
     ],
   },
   // e2e/ là của Playwright (`pnpm test:e2e`) — vitest không được nhặt.
-  test: { globalSetup: ['./tests/global-setup.ts'], exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**'] },
+  test: {
+    globalSetup: ['./tests/global-setup.ts'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**'],
+    // Coverage (change test-coverage): chỉ đo code ship đi trong core + theme mặc định.
+    // Threshold đặt dưới baseline đo được (81.58% lines / 66.65% branches) để không fail oan
+    // khi refactor nhỏ; không gate CI (CI là workflow_dispatch).
+    coverage: {
+      provider: 'v8',
+      include: ['packages/core/src/**/*.{ts,tsx}', 'packages/core/theme-default/**/*.{ts,tsx}'],
+      exclude: ['**/dist/**', '**/*.d.ts', '**/node_modules/**'],
+      reporter: ['text', 'json-summary'],
+      thresholds: { lines: 75, branches: 60, functions: 70, statements: 70 },
+    },
+  },
 });

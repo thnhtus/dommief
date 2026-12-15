@@ -11,3 +11,6 @@ test-results
 dist-sub
 
 .DS_Store
+
+# Coverage output (change test-coverage)
+coverage/
