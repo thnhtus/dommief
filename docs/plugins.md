@@ -59,6 +59,12 @@ const tweak = definePlugin({
 export default defineConfig({ plugins: [tweak] });
 ```
 
+## Theme plugins
+
+A theme in the resolved chain (local `.dommief/theme`, theme package, default fallback) may ship a
+`plugin.ts`; it is loaded in Node during config resolution and registered on the same host as the
+plugins above, local override first. See [theme-api.md](./theme-api.md#theme-plugin).
+
 ## Vite plugin modes
 
 The Dommief Vite plugin declares which mode it runs in (`packages/core/src/vite/plugin.ts`):

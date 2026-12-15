@@ -266,7 +266,7 @@ Fail-open như search local: lỗi mạng/provider trả `{ hits: [], error }` t
 
 ## Theme override
 
-Create `.dommief/theme/slots/<Name>/index.tsx` or `.dommief/theme/layouts/<Name>.tsx` to override default theme components.
+Create `.dommief/theme/slots/<Name>/index.tsx` or `.dommief/theme/layouts/<Name>.tsx` to override default theme components. A theme can also ship a `plugin.ts`; the full theme contract (slots, layouts, locales, component data, plugin hooks) is in [docs/theme-api.md](docs/theme-api.md).
 
 ## Presets
 

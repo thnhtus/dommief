@@ -56,7 +56,7 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
     throw new DommiefError(`mode "${String(mode)}" không hợp lệ (chỉ nhận: ${PLUGIN_MODES.join(', ')})`, { code: 'invalid_plugin_mode' });
   }
   let loaded: { config: ResolvedConfig; host: PluginHookHost } | undefined =
-    opts.config ? { config: opts.config, host: opts.host ?? createPluginHost(opts.config.plugins ?? []) } : undefined;
+    opts.config ? { config: opts.config, host: opts.host ?? createPluginHost([...(opts.config.plugins ?? []), ...opts.config.themePlugins]) } : undefined;
   const state = createState(opts.root, () => {
     if (!loaded) throw new Error('dommief: config chưa được nạp');
     return loaded;
@@ -76,7 +76,7 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
       isServe = env.command === 'serve';
       if (!loaded) {
         const config = await loadConfig(opts.root);
-        loaded = { config, host: createPluginHost(config.plugins ?? []) };
+        loaded = { config, host: createPluginHost([...(config.plugins ?? []), ...config.themePlugins]) };
       }
       const aliases = buildAliasChain(opts.root, loaded.config);
       // `package.json` export `./theme-api` trỏ `dist/theme-api.js`; theme (vd theme-default) import

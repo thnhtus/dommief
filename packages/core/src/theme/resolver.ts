@@ -40,7 +40,9 @@ function tryLoadLocal(cwd: string): ThemeManifest | null {
     slots: scanComponents(path.join(localRoot, 'slots')),
     layouts,
     locales: scanLocales(path.join(localRoot, 'locales')),
-    plugin: null,
+    plugin: ['plugin.ts', 'plugin.js', path.join('plugin', 'index.ts'), path.join('plugin', 'index.js')]
+      .map((f) => path.join(localRoot, f))
+      .find((f) => fs.existsSync(f)) ?? null,
   };
 }
 
@@ -132,4 +134,14 @@ export function buildLocaleMessages(chain: ThemeChain, locales: { id: string }[]
 
 export function resolveThemeSlots(opts: { cwd: string; config: Pick<ResolvedConfig, 'theme'> }): AliasMap {
   return buildAliasChain(opts.cwd, opts.config);
+}
+
+/**
+ * Plugin file của từng theme trong chain, theo đúng thứ tự ưu tiên component (local → pkg →
+ * fallback, bỏ lặp khi `pkg === fallback`). DM-933: theme đóng gói `plugin.ts` cạnh slots/layouts.
+ */
+export function themePluginFiles(chain: ThemeChain): { theme: string; file: string }[] {
+  return manifestsOf(chain)
+    .filter((m) => m.plugin)
+    .map((m) => ({ theme: m.name, file: m.plugin! }));
 }
