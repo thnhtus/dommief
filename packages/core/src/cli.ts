@@ -20,7 +20,7 @@ cli.command('dev', 'start dev server')
     const root = process.cwd();
     log.debug('root=' + root);
     const config = await loadConfig(root, { base: opts.base });
-    const host = createPluginHost(config.plugins ?? []);
+    const host = createPluginHost([...(config.plugins ?? []), ...config.themePlugins]);
     const server = await createServer({
       root,
       plugins: [dommiefPlugin({ root, config, host }), ...(host.collectVitePlugins() as never[])],
@@ -42,7 +42,7 @@ cli.command('build', 'build site')
     const root = process.cwd();
     log.debug('root=' + root);
     const config = await loadConfig(root, { base: opts.base, outDir: opts.outDir, cache: opts.cache, linkCheck: opts.linkCheck });
-    const host = createPluginHost(config.plugins ?? []);
+    const host = createPluginHost([...(config.plugins ?? []), ...config.themePlugins]);
     try {
       const result = await runBuild({ root, config, host, log });
       if (opts.report) writeBuildReport(result, root, opts.report);

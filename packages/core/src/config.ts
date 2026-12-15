@@ -5,6 +5,7 @@ import { loadConfigFromFile } from 'vite';
 import { DommiefError } from './markdown/errors.js';
 import type { ResolvedLocale, RouteConfig } from './types.js';
 import { createPluginHost } from './plugins.js';
+import { loadThemeChain, themePluginFiles } from './theme/resolver.js';
 import type { DommiefPlugin } from './plugins.js';
 
 export type { ResolvedLocale } from './types.js';
@@ -145,6 +146,8 @@ export interface ResolvedConfig extends RouteConfig {
   redirects: Record<string, string>;
   markdown: { shiki: false | { themes: { light: string; dark: string } }; lineNumbers: boolean };
   plugins?: DommiefPlugin[];
+  /** Plugin load từ `plugin.ts` của theme trong chain (local → package → fallback), xem loadThemePlugins. */
+  themePlugins: unknown[];
 }
 
 export interface ResolveOptions {
@@ -256,15 +259,39 @@ export function resolveConfig(userConfig: UserConfig, opts: ResolveOptions): Res
     redirects: normalizeRedirects(c.redirects),
     markdown: c.markdown,
     plugins: (c.plugins ?? []) as DommiefPlugin[],
+  themePlugins: [],
   };
   if (c.description !== undefined) config.description = c.description;
   return config;
 }
 
 /** Load file at `root` + resolve with process env (and optional CLI flags). */
+/**
+ * Import `plugin.ts` của từng theme trong chain bằng Vite (file có thể là TS), theo thứ tự ưu tiên.
+ * Lỗi import → DommiefError `theme_plugin_failed` kèm tên theme + file, không để lỗi thô của Node.
+ */
+export async function loadThemePlugins(root: string, config: Pick<ResolvedConfig, 'theme'>): Promise<unknown[]> {
+  const files = themePluginFiles(loadThemeChain(root, config));
+  const out: unknown[] = [];
+  for (const { theme, file } of files) {
+    try {
+      const loaded = await loadConfigFromFile({ command: 'serve', mode: 'development' }, file, root, 'silent');
+      out.push(loaded?.config);
+    } catch (e) {
+      throw new DommiefError(`theme "${theme}" plugin lỗi: ${(e as Error).message}`, { code: 'theme_plugin_failed', file });
+    }
+  }
+  return out;
+}
+
 export async function loadConfig(root: string, cli?: ResolveOptions['cli']): Promise<ResolvedConfig> {
   const file = await loadConfigFile({ cwd: root });
-  return resolveConfig(file?.config ?? {}, { cwd: root, env: process.env, configFile: file?.path, ...(cli ? { cli } : {}) });
+  const config = resolveConfig(file?.config ?? {}, { cwd: root, env: process.env, configFile: file?.path, ...(cli ? { cli } : {}) });
+  // Theme plugin (DM-933): chạy trong Node sau khi theme đã resolve, cùng host với config.plugins.
+  // `load` cần Vite để import file .ts của theme, nên chỉ chạy ở đây (async), không trong resolveConfig.
+  const themePlugins = await loadThemePlugins(root, { theme: config.theme });
+  if (themePlugins.length) config.themePlugins = themePlugins;
+  return config;
 }
 
 function resolveLocales(
