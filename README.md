@@ -273,6 +273,19 @@ Create `.dommief/theme/slots/<Name>/index.tsx` or `.dommief/theme/layouts/<Name>
 - `docs` — standard docs site
 - `library` — auto-scans `src/` for component demos
 
+## Public API & stability
+
+The public surface is the three entry points `dommief`, `dommief/theme-api` and `dommief/client`.
+Everything else under `packages/core/src` is internal.
+
+- Removing or renaming an export is a **breaking** change (major, or minor while the package is `0.x`, with a migration note).
+- Additions are minor; fixes without API changes are patch.
+- Deprecations use `@deprecated` JSDoc and stay for at least one minor release.
+
+The policy, the full rules and the deprecation flow are in
+[ADR 0001](docs/adr/0001-public-api-stability.md); the exported names are recorded and tested in
+`tests/api-surface.test.ts`.
+
 ## Development
 
 ```bash
