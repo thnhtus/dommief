@@ -336,7 +336,7 @@ export async function runBuild({ root, config, host, log }: BuildOptions): Promi
   // theo locale + sitemap xhtml:link). Trước đây search index gom hết vào locale đầu tiên.
   const emitRoutes: Route[] = plan.prerender.map((r) => ({ ...r, ...(site?.routes?.[r.id] as Partial<Route> | undefined) }));
 
-  if (config.search.enabled) {
+  if (config.search.enabled && config.search.provider === 'local') {
     await timed('search-index', async () => {
       const { buildSearchIndex, INDEX_BUDGET_BYTES_PER_PAGE } = await import('./search.js');
       const res = await buildSearchIndex({

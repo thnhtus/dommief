@@ -53,7 +53,13 @@ export interface SiteData {
   nav: Record<string, NavItem[]>;
   sidebar: Record<string, SidebarGroup[]>;
   /** DM-803: theme ẩn ô tìm kiếm khi `false`. Optional để site data cũ/tay vẫn hợp lệ (mặc định bật). */
-  search?: { enabled: boolean };
+  search?: {
+    enabled: boolean;
+    /** Provider search phía client (`local` = MiniSearch mặc định). */
+    provider?: 'local' | 'algolia' | 'meilisearch';
+    /** Cấu hình public của provider ngoài (appId/index name…) — không bao giờ chứa secret. */
+    options?: Record<string, string>;
+  };
   /** DM-913: messages per locale (theme-default en-US + vi-VN). Optional — các theme khác có thể không dùng. */
   messages?: Record<string, Record<string, string>>;
   /** Redirect map opt-in: path nguồn → path đích. */

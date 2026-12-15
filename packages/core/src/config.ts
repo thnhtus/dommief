@@ -68,7 +68,15 @@ export const ConfigSchema = z
       })
       .default({ shiki: { themes: { light: 'github-light', dark: 'github-dark' } }, lineNumbers: false }),
     /** Search index (DM-801). */
-    search: z.object({ enabled: z.boolean().default(true) }).default({ enabled: true }),
+    search: z
+      .object({
+        enabled: z.boolean().default(true),
+        /** Provider search phía client: `local` (MiniSearch mặc định) hoặc provider ngoài (Algolia/Meilisearch) do theme/plugin cung cấp qua runtime. */
+        provider: z.enum(['local', 'algolia', 'meilisearch']).default('local'),
+        /** Cấu hình provider ngoài (public key/index name) — không chứa secret; admin key chỉ dùng khi upload index ở deploy. */
+        options: z.record(z.string(), z.string()).default({}),
+      })
+      .default({ enabled: true, provider: 'local', options: {} }),
     /** DM-916: cảnh báo/ép buộc đủ bản dịch cho mọi key đã dịch một phần. */
     i18n: z
       .object({
@@ -125,7 +133,11 @@ export interface ResolvedConfig extends RouteConfig {
   dev: { port: number };
   sitemap: false | { hostname: string; exclude: string[] };
   robots: boolean;
-  search: { enabled: boolean };
+  search: {
+    enabled: boolean;
+    provider: 'local' | 'algolia' | 'meilisearch';
+    options: Record<string, string>;
+  };
   i18n: { requireParity: boolean; allowSingleLocale: string[]; acceptLanguageRedirect: boolean };
   /** DM-redirects: map path nguồn → path đích (đã normalize bỏ `/` cuối). */
   redirects: Record<string, string>;

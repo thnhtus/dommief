@@ -22,7 +22,7 @@ export function dommiefSearchIndexPlugin(state: DommiefState): Plugin {
     load(id) {
       if (id !== RESOLVED_ID) return null;
       const config = state.config();
-      if (!config.search.enabled) return { code: 'export const manifest = { locales: {} }; export default manifest;\n', map: null };
+      if (!config.search.enabled || config.search.provider !== 'local') return { code: 'export const manifest = { locales: {} }; export default manifest;\n', map: null };
       const locales = Object.fromEntries((config.locales ?? []).map((l) => [l.id, `${config.base}search-index/${l.id}.json`]));
       return { code: `export const manifest = ${JSON.stringify({ locales })}; export default manifest;\n`, map: null };
     },
