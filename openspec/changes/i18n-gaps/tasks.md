@@ -7,5 +7,4 @@
 - [x] Tests: `tests/theme/plural.test.ts`, `tests/redirects.test.ts`, `tests/config.test.ts`.
 - [x] Docs: README (pluralization, Accept-Language redirect, bỏ khỏi mục giới hạn).
 
-## Deferred
-- [ ] Slug translation (cần canonical/hreflang + evidence adopter).
+- [x] Slug translation: `i18n.slugTranslations` (map slug → slug theo locale) dịch segment URL sau kebab; alternates/canonical/hreflang gom theo key gốc nên vẫn trỏ đúng bản dịch. Tests: `tests/routes.test.ts`. Docs: README. (Implemented 2026-12-15 without adopter evidence, per user request.)

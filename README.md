@@ -94,13 +94,14 @@ Flags: `--base`, `--outDir`, `--no-cache`, `--no-link-check`, `--config <path>`,
 
 - Filesystem routing
 - Live demos via `<code src="./Button.tsx" />` (optional `title` heading, real file source shown by "View code")
+- Opt-in iframe sandbox for demos/playgrounds: `<SandboxFrame html="…" />` (default `sandbox="allow-scripts"`, no `allow-same-origin`)
 - API table via `<API src="./Foo.tsx"/>` (cached by file hash) or `library.api: 'auto'`
 - Library preset: component-folder routing, auto API, package-name alias
 - Theme override via `.dommief/theme/**`
 - i18n (base/suffix modes)
 - Client-side search (minisearch, or an external provider: `search.provider`)
 - Redirect map (build-time HTML redirects + client redirect in dev)
-- Monorepo doc aggregation via `discoverDocDirs()` (opt-in, no implicit globbing)
+- Monorepo doc aggregation via `discoverDocDirs()` (opt-in, no implicit globbing); `{ namespace: true }` prefixes each package's routes by package name so same-named pages don't collide
 - Plugin hooks: `addVitePlugins`, `modifySearchDocuments` (see `docs/plugins.md`)
 - Pluralization in theme messages (`key_one` / `key_other`, via `Intl.PluralRules`)
 - SSG with SSR safety guard
@@ -215,6 +216,12 @@ i18n: { acceptLanguageRedirect: true },
 Chỉ chạy khi visitor chưa tự chọn ngôn ngữ (localStorage `dommief:lang`) và đang ở locale mặc định; chọn locale theo
 tiền tố `navigator.languages` khớp locale có `base` riêng. Bấm vào link ngôn ngữ (có `hreflang`) sẽ ghi nhớ lựa chọn.
 
+Slug translation (opt-in) dịch segment của URL theo locale trong khi canonical/hreflang vẫn trỏ đúng bản dịch:
+
+```ts
+i18n: { slugTranslations: { 'vi-VN': { guide: 'huong-dan' } } },
+```
+
 ### Redirect map (URL migration)
 
 ```ts
@@ -255,7 +262,6 @@ Fail-open như search local: lỗi mạng/provider trả `{ hits: [], error }` t
 
 ### Giới hạn
 
-- Slug không dịch (chỉ nội dung).
 - Google Fonts: chỉ dùng subset nếu riêng theme chọn.
 
 ## Theme override

@@ -280,3 +280,47 @@ describe('routes §7.4 nav/sidebar (DM-702, Phase 7)', () => {
     expect(byLink.get('/guide/plain')!.frontmatter).toBeUndefined();
   });
 });
+
+describe('docDirs prefix (monorepo namespace)', () => {
+  it('prefixes route id/path so two packages can both have index.md', () => {
+    const cwd = tree(['packages/ui/docs/index.md', 'packages/core/docs/index.md']);
+    const t = buildRouteTable({
+      cwd,
+      config: cfg({ docDirs: [{ dir: 'packages/core/docs', prefix: 'core' }, { dir: 'packages/ui/docs', prefix: 'ui' }] }),
+    });
+    expect(t.routes.map((r) => r.path).sort()).toEqual(['/core', '/ui']);
+    expect(t.routes.map((r) => r.id).sort()).toEqual(['core/index', 'ui/index']);
+  });
+
+  it('without prefix the same two files collide (route_duplicate)', () => {
+    const cwd = tree(['packages/ui/docs/index.md', 'packages/core/docs/index.md']);
+    let code: string | undefined;
+    try {
+      buildRouteTable({ cwd, config: cfg({ docDirs: [{ dir: 'packages/core/docs' }, { dir: 'packages/ui/docs' }] }) });
+    } catch (e) {
+      code = (e as { code?: string }).code;
+    }
+    expect(code).toBe('route_duplicate');
+  });
+});
+
+describe('i18n slug translation (opt-in)', () => {
+  it('translates path segments per locale while alternates stay grouped by the source key', () => {
+    const cwd = tree(['docs/guide/getStarted.md', 'docs/guide/getStarted.vi-VN.md']);
+    const t = buildRouteTable({
+      cwd,
+      config: cfg({ slugTranslations: { 'vi-VN': { guide: 'huong-dan' } } }),
+    });
+    const en = t.routes.find((r) => r.locale === undefined)!;
+    const vi = t.routes.find((r) => r.locale === 'vi-VN')!;
+    expect(en.path).toBe('/guide/get-started');
+    expect(vi.path).toBe('/vi-VN/huong-dan/get-started');
+    expect(vi.alternates).toEqual({ 'en-US': '/guide/get-started', 'vi-VN': '/vi-VN/huong-dan/get-started' });
+  });
+
+  it('keeps untranslated segments as-is', () => {
+    const cwd = tree(['docs/guide/intro.vi-VN.md']);
+    const t = buildRouteTable({ cwd, config: cfg({ slugTranslations: { 'vi-VN': { guide: 'huong-dan' } } }) });
+    expect(t.routes[0]!.path).toBe('/vi-VN/huong-dan/intro');
+  });
+});

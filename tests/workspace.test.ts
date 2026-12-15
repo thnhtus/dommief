@@ -54,3 +54,29 @@ describe('discoverDocDirs (monorepo aggregation, opt-in)', () => {
     expect(discoverDocDirs({ packagesDir: 'nope' })).toEqual([]);
   });
 });
+
+describe('discoverDocDirs namespace (collision policy)', () => {
+  let root2: string;
+  const cwd0 = process.cwd();
+  beforeEach(() => {
+    root2 = fs.mkdtempSync(path.join(os.tmpdir(), 'dommief-wsns-'));
+    process.chdir(root2);
+    fs.mkdirSync(path.join(root2, 'packages/ui/docs'), { recursive: true });
+    fs.mkdirSync(path.join(root2, 'packages/core/docs'), { recursive: true });
+  });
+  afterEach(() => {
+    process.chdir(cwd0);
+    fs.rmSync(root2, { recursive: true, force: true });
+  });
+
+  it('adds a package-name prefix per entry when namespace is on', () => {
+    expect(discoverDocDirs({ namespace: true })).toEqual([
+      { dir: 'packages/core/docs', prefix: 'core' },
+      { dir: 'packages/ui/docs', prefix: 'ui' },
+    ]);
+  });
+
+  it('keeps entries plain without namespace', () => {
+    expect(discoverDocDirs()).toEqual([{ dir: 'packages/core/docs' }, { dir: 'packages/ui/docs' }]);
+  });
+});
