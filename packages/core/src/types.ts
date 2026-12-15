@@ -71,10 +71,13 @@ export interface SiteData {
 /** Phần config mà tầng route cần — ResolvedConfig (DM-201) thoả cấu trúc này. */
 export interface RouteConfig {
   srcDir: string;
-  docDirs: { dir: string }[];
+  /** `prefix` (opt-in, từ `discoverDocDirs({ namespace: true })`): ghép trước route id/path để tránh trùng giữa package. */
+  docDirs: { dir: string; prefix?: string }[];
   locales: ResolvedLocale[];
   forceKebabCase: boolean;
   preset?: 'docs' | 'library';
+  /** Opt-in: map slug → slug đã dịch theo locale id (i18n.slugTranslations). */
+  slugTranslations?: Record<string, Record<string, string>>;
 }
 
 export interface RouteTable {

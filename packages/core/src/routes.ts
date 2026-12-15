@@ -41,7 +41,7 @@ export function scanRoutes({ cwd, config }: { cwd: string; config: RouteConfig }
   const docDirs = config.preset === 'library' && !(config.docDirs || []).some((d) => d.dir === 'src')
     ? [...(config.docDirs || []), { dir: 'src' }]
     : (config.docDirs || []);
-  for (const { dir } of docDirs) {
+  for (const { dir, prefix } of docDirs) {
     const absDir = path.resolve(cwd, dir);
     if (!fs.existsSync(absDir)) {
       // ponytail: luôn là warning (RouteConfig không biết docDirs có phải mặc định không); CONFIG §3.3 lỗi cứng cho docDirs user khai thuộc config.ts.
@@ -54,7 +54,9 @@ export function scanRoutes({ cwd, config }: { cwd: string; config: RouteConfig }
         continue;
       }
       seen.add(file);
-      const id = path.posix.relative(winPath(absDir), file).slice(0, -'.md'.length);
+      const rel = path.posix.relative(winPath(absDir), file).slice(0, -'.md'.length);
+      // Namespace theo package (opt-in): prefix đi trước id/path để hai package cùng `index.md` không trùng.
+      const id = prefix ? path.posix.join(prefix, rel) : rel;
       routes.push({ id, path: `/${id}`, file });
     }
   }
@@ -71,7 +73,8 @@ function kebab(segment: string, localeId: string): string {
 
 interface Normalized {
   route: Route;
-  routePath: string; // trước khi ghép locale, dạng 'guide/intro'
+  routePath: string; // trước khi ghép locale, dạng 'guide/intro' (đã dịch slug nếu opt-in)
+  keyPath?: string; // path gốc chưa dịch slug — dùng gom alternates/nav giữa các locale
   locale: ResolvedLocale;
   suffixStripped: boolean;
   indexName?: string;
@@ -116,11 +119,20 @@ export function normalizeRoutes(raw: Route[], { cwd, config }: { cwd: string; co
     // 3. '.' → '/', 4. kebab, bỏ segment rỗng, NFC
     const split = parts.flatMap((s) => s.split('.'));
     const dotted = split.length !== parts.length;
-    const routePath = split
+    const rawPath = split
       .filter(Boolean)
       .map((s) => (config.forceKebabCase ? kebab(s, locale.id) : s))
       .join('/')
       .normalize('NFC');
+    // Slug translation (opt-in): dịch từng segment theo locale, sau kebab nên so khớp với slug đã chuẩn hoá.
+    // Canonical/hreflang vẫn đúng vì alternates gom theo `routePath` gốc trước khi ghép locale.
+    const slugMap = config.slugTranslations?.[locale.id];
+    const routePath = slugMap
+      ? rawPath
+          .split('/')
+          .map((seg) => slugMap[seg] ?? seg)
+          .join('/')
+      : rawPath;
 
     // 5. validate ký tự (trước khi ghép suffix locale, vì suffix có '.')
     const bad = routePath.split('/').find((s) => s && !SEGMENT_OK.test(s));
@@ -141,7 +153,7 @@ export function normalizeRoutes(raw: Route[], { cwd, config }: { cwd: string; co
     items.push({
       // locale mặc định ⇒ không có key (JSON round-trip giữ nguyên object)
       route: { id: r.id, path: p, file: r.file, ...(locale === defaultLocale ? {} : { locale: locale.id }) },
-      routePath, locale, suffixStripped, ...(indexName === undefined ? {} : { indexName }), dir, dotted,
+      routePath, keyPath: rawPath, locale, suffixStripped, ...(indexName === undefined ? {} : { indexName }), dir, dotted,
     });
   }
 
@@ -181,7 +193,10 @@ export function normalizeRoutes(raw: Route[], { cwd, config }: { cwd: string; co
 /** DM-910: key = routePath (đã bỏ hậu tố/base); gom alternates theo key. Trùng (key, locale) ⇒ trùng path, đã bị `route_duplicate` chặn ở trên. */
 function applyAlternates(items: Normalized[]): void {
   const groups = new Map<string, Normalized[]>();
-  for (const it of items) groups.set(it.routePath, [...(groups.get(it.routePath) ?? []), it]);
+  for (const it of items) {
+    const key = it.keyPath ?? it.routePath;
+    groups.set(key, [...(groups.get(key) ?? []), it]);
+  }
   for (const [key, group] of groups) {
     const alternates = Object.fromEntries(group.map((g) => [g.locale.id, g.route.path]));
     for (const g of group) { g.route.key = key; g.route.alternates = alternates; }
@@ -210,7 +225,8 @@ export function routeConfigHash(config: RouteConfig): string {
   const { srcDir, docDirs, locales, forceKebabCase, preset } = config;
   const json = JSON.stringify({
     srcDir,
-    docDirs: docDirs.map((d) => d.dir),
+    docDirs: docDirs.map((d) => d.dir + (d.prefix ? ':' + d.prefix : '')),
+    slugTranslations: config.slugTranslations ?? {},
     locales: locales.map(({ id, name, base, suffix }) => ({ id, name, base, suffix })),
     forceKebabCase,
     preset: preset ?? 'docs',

@@ -26,7 +26,7 @@ export default defineConfig({ plugins: [banner] });
 | `addRehypePlugins()` | — | one plugin or an array | when the markdown pipeline is assembled |
 | `addHtmlHeadTags()` | — | one tag or an array of tags | while transforming `index.html` |
 | `addVitePlugins()` | — | one Vite plugin or an array (nested arrays flattened) | when the Vite plugin list is assembled for client + SSR builds and the dev server |
-| `modifySearchDocuments(docs, ctx)` | `SearchDocument[]`, `{ locale }` | replacement docs or `void` | before a locale's search index is built (build only) |
+| `modifySearchDocuments(docs, ctx)` | `SearchDocument[]`, `{ locale }` | replacement docs or `void` | before a locale's search index is built (build and dev server) |
 | `onBuildEnd(ctx)` | `{ config, outDir, routes }` | — (may be async) | once, after SSG/emitters finish |
 
 `setup(host)` can also tap any hook manually via `host.modifyRoutes.tap(name, fn)`.

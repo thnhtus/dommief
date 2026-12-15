@@ -53,6 +53,9 @@ export function dommiefSearchIndexPlugin(state: DommiefState): Plugin {
               return tr.meta;
             },
             config: { locales: state.config().locales },
+            // Hook modifySearchDocuments cũng chạy ở dev search middleware — trước đây thiếu, nên
+            // dev thấy index khác build khi plugin lọc/tinh chỉnh document (task "hook search cho dev").
+            hooks: state.host(),
           });
           res.setHeader('Content-Type', 'application/json');
           res.end(JSON.stringify(resIdx.locales[localeId] ?? {}));

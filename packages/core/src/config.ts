@@ -34,7 +34,7 @@ export const ConfigSchema = z
       importName: z.string().optional(),
       api: z.enum(['off', 'auto']).default('off'),
     }).default({ demoDir: 'demo', api: 'off' }),
-    docDirs: z.array(z.union([z.string(), z.object({ dir: z.string() })])).optional(),
+    docDirs: z.array(z.union([z.string(), z.object({ dir: z.string(), prefix: z.string().optional() })])).optional(),
     forceKebabCase: z.boolean().default(true),
     locales: z.array(LocaleInputSchema).default([{ id: 'en-US', name: 'English' }]),
     themeConfig: z.record(z.string(), z.unknown()).default({}),
@@ -84,8 +84,10 @@ export const ConfigSchema = z
         allowSingleLocale: z.array(z.string()).default([]),
         /** Redirect lần đầu theo `navigator.languages` khi visitor chưa tự chọn ngôn ngữ. Opt-in. */
         acceptLanguageRedirect: z.boolean().default(false),
+        /** Map slug → slug đã dịch theo locale id, ghép vào routePath trước khi ghép base/suffix (URL mỗi locale khác nhau, canonical/hreflang theo route alternates). Opt-in. */
+        slugTranslations: z.record(z.string(), z.record(z.string(), z.string())).default({}),
       })
-      .default({ requireParity: false, allowSingleLocale: [], acceptLanguageRedirect: false }),
+      .default({ requireParity: false, allowSingleLocale: [], acceptLanguageRedirect: false, slugTranslations: {} }),
     /** Redirect map: `{ '/old': '/new' }` (path tương đối base). Phát HTML redirect lúc build và redirect phía client ở dev. */
     redirects: z
       .record(z.string(), z.string())
@@ -138,7 +140,7 @@ export interface ResolvedConfig extends RouteConfig {
     provider: 'local' | 'algolia' | 'meilisearch';
     options: Record<string, string>;
   };
-  i18n: { requireParity: boolean; allowSingleLocale: string[]; acceptLanguageRedirect: boolean };
+  i18n: { requireParity: boolean; allowSingleLocale: string[]; acceptLanguageRedirect: boolean; slugTranslations: Record<string, Record<string, string>> };
   /** DM-redirects: map path nguồn → path đích (đã normalize bỏ `/` cuối). */
   redirects: Record<string, string>;
   markdown: { shiki: false | { themes: { light: string; dark: string } }; lineNumbers: boolean };
@@ -234,7 +236,9 @@ export function resolveConfig(userConfig: UserConfig, opts: ResolveOptions): Res
     base: normalizeBase(c.base),
     outDir: c.outDir,
     srcDir: c.srcDir,
-    docDirs: (c.docDirs ?? [c.srcDir]).map((d) => (typeof d === 'string' ? { dir: d } : { dir: d.dir })),
+    docDirs: (c.docDirs ?? [c.srcDir]).map((d) =>
+      typeof d === 'string' ? { dir: d } : { dir: d.dir, ...(d.prefix === undefined ? {} : { prefix: d.prefix }) },
+    ),
     forceKebabCase: c.forceKebabCase,
     preset: c.preset,
     library: c.library,
