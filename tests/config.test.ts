@@ -158,3 +158,20 @@ describe('redirects config', () => {
     expect(fail(() => resolve({ redirects: { '/old/*': '/new/*' } })).message).toContain('không được chứa');
   });
 });
+
+describe('search provider config', () => {
+  it('defaults to the local provider with no options', () => {
+    expect(resolve({}).search).toEqual({ enabled: true, provider: 'local', options: {} });
+  });
+
+  it('accepts an external provider with public options', () => {
+    const s = resolve({ search: { provider: 'algolia', options: { appId: 'APP', apiKey: 'SEARCH_KEY', index: 'docs' } } }).search;
+    expect(s.provider).toBe('algolia');
+    expect(s.options.index).toBe('docs');
+  });
+
+  it('rejects an unknown provider', () => {
+    const e = fail(() => resolve({ search: { provider: 'nope' as never } }));
+    expect(e.code).toBe('config_invalid');
+  });
+});

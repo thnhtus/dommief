@@ -4,6 +4,7 @@ import type { NavItem, PageSummary, SidebarGroup, SiteData } from './types.js';
 import { PREFERS_COLOR_ATTR, PREFERS_COLOR_STORAGE_KEY, type ColorValue, type PrefersColorValue } from './prefers-color.js';
 import { SearchClient, wrapRealWorker } from './client/search-client.js';
 import type { SearchManifest, SearchResult } from './client/search-core.js';
+import { searchWithProvider } from './client/search-provider.js';
 
 export type { SiteData, NavItem, SidebarGroup, TocEntry, PageSummary } from './types.js';
 export { PREFERS_COLOR_ATTR, PREFERS_COLOR_STORAGE_KEY, PREFERS_COLOR_BOOT_SCRIPT, resolveConfiguredColor } from './prefers-color.js';
@@ -102,8 +103,18 @@ export function SearchRuntimeProvider({ value, children }: { value: SearchRuntim
   return <SearchRuntimeContext.Provider value={value}>{children}</SearchRuntimeContext.Provider>;
 }
 
-async function createWorkerRuntime(): Promise<SearchRuntime | null> {
-  if (typeof window === 'undefined' || typeof Worker === 'undefined') return null; // SSR.
+async function createWorkerRuntime(site: SiteData): Promise<SearchRuntime | null> {
+  if (typeof window === 'undefined') return null; // SSR.
+  const provider = site.search?.provider ?? 'local';
+  if (provider !== 'local') {
+    // Provider ngoài: không cần worker/index local — chỉ gọi API search bằng public key trong
+    // `search.options` (site module). Admin key/upload index là bước deploy của adopter.
+    const options = site.search?.options ?? {};
+    return {
+      search: (query: string) => searchWithProvider(query, { provider, options }),
+    };
+  }
+  if (typeof Worker === 'undefined') return null;
   const manifestMod = (await import('virtual:dommief/search-index')) as { default: SearchManifest };
   if (!Object.keys(manifestMod.default.locales).length) return null; // search.enabled === false.
   // Đường dẫn TƯƠNG ĐỐI tới file NGUỒN: theme-api luôn được alias về src (paths.ts) nên Vite worker
@@ -155,7 +166,7 @@ export function useSiteSearch(): UseSiteSearchResult {
       setLoading(true);
       const promise = (async () => {
         try {
-          const runtime = await createWorkerRuntime();
+          const runtime = await createWorkerRuntime(site);
           // Component đã unmount trong lúc tạo worker: cleanup đã chạy xong trước khi runtime có —
           // huỷ ngay, đừng để worker sống sót sau unmount (review #2).
           if (runtime && unmountedRef.current) { runtime.dispose?.(); return null; }
@@ -169,7 +180,7 @@ export function useSiteSearch(): UseSiteSearchResult {
       runtimePromiseRef.current = promise;
       return promise;
     };
-  }, [injected]);
+  }, [injected, site]);
 
   const search = useMemo(() => {
     return async (query: string): Promise<SearchResult> => {

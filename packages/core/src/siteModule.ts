@@ -11,7 +11,7 @@ export interface SiteModuleConfig {
   locales: SiteData['locales'];
   themeConfig?: Record<string, unknown> | undefined;
   frontmatter?: FrontmatterMap | undefined;
-  search?: { enabled: boolean } | undefined;
+  search?: SiteData['search'] | undefined;
   /** DM-913: messages đã merge (en-US base + locale) cho từng locale. */
   messages?: Record<string, Record<string, string>> | undefined;
   /** Redirect map opt-in: path nguồn → path đích (client redirect ở dev/SPA fallback). */

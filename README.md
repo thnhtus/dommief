@@ -76,6 +76,8 @@ export default defineConfig({
 | markdown.shiki | github themes | Shiki themes or false |
 | markdown.lineNumbers | false | Line numbers |
 | search.enabled | true | Client search index |
+| search.provider | local | `local` (MiniSearch) or an external provider: `algolia` / `meilisearch` |
+| search.options | {} | Public provider options (`appId`/`apiKey`/`index` or `host`/`apiKey`/`index`) — never an admin key |
 | redirects | {} | Redirect map: `{ '/old': '/new' }` (relative to `base`); a key ending in `/*` is a prefix redirect |
 | i18n.acceptLanguageRedirect | false | Redirect lần đầu theo `navigator.languages` (opt-in) |
 | plugins | [] | Plugin array |
@@ -96,7 +98,7 @@ Flags: `--base`, `--outDir`, `--no-cache`, `--no-link-check`, `--config <path>`,
 - Library preset: component-folder routing, auto API, package-name alias
 - Theme override via `.dommief/theme/**`
 - i18n (base/suffix modes)
-- Client-side search (minisearch)
+- Client-side search (minisearch, or an external provider: `search.provider`)
 - Redirect map (build-time HTML redirects + client redirect in dev)
 - Monorepo doc aggregation via `discoverDocDirs()` (opt-in, no implicit globbing)
 - Plugin hooks: `addVitePlugins`, `modifySearchDocuments` (see `docs/plugins.md`)
@@ -233,6 +235,23 @@ redirects: { '/old/*': '/new', '/old/special': '/elsewhere' },
 
 Prefix redirect không biết trước path con nào sẽ bị request nên chỉ áp dụng ở client (dev/SPA fallback); build
 không phát file tĩnh cho chúng và log warning.
+
+### Search provider (Algolia/Meilisearch)
+
+Mặc định search chạy local (MiniSearch trong worker). Để dùng search engine ngoài:
+
+```ts
+search: {
+  provider: 'algolia',
+  options: { appId: 'XXXX', apiKey: 'search-only-key', index: 'docs' },
+},
+// hoặc meilisearch: { host: 'https://search.example.com', apiKey: 'search-key', index: 'docs' }
+```
+
+Provider ngoài chỉ gọi API search phía client bằng public/search-only key trong `options` — không bao giờ đặt
+admin key vào config (admin key chỉ dùng khi upload index ở bước deploy). Với provider ngoài, build không sinh
+`search-index/*.json` local nữa; hit được map về cùng shape `SearchHit` (routeId/path/pageTitle/…/value/highlight).
+Fail-open như search local: lỗi mạng/provider trả `{ hits: [], error }` thay vì crash UI.
 
 ### Giới hạn
 
