@@ -6,6 +6,31 @@ import path from 'node:path';
 //   không SPA-fallback trả 404/blank khi visitor mở link cũ.
 // - Dev/client: `applyClientRedirect` đổi location trước khi hydrate (entry-client).
 
+/** Prefix key dạng `/old/*`: phần trước `*`. Exact key luôn thắng prefix. */
+export function wildcardPrefix(key: string): string | null {
+  return key.endsWith('/*') ? key.slice(0, -2) : null;
+}
+
+/**
+ * Tra map cho `path` (đã normalize, không base): exact match trước, sau đó prefix dài nhất thắng;
+ * phần còn lại của path được nối vào đích (`/old/*`: `/old/a/b` → `/new/a/b`). Trả `null` nếu không khớp.
+ */
+export function matchRedirect(path: string, map: Record<string, string> | undefined): string | null {
+  if (!map) return null;
+  const exact = map[path];
+  if (exact !== undefined) return exact;
+  let best: { prefix: string; to: string } | null = null;
+  for (const [key, to] of Object.entries(map)) {
+    const prefix = wildcardPrefix(key);
+    if (prefix === null) continue;
+    if (path !== prefix && !path.startsWith(prefix + '/')) continue;
+    if (!best || prefix.length > best.prefix.length) best = { prefix, to };
+  }
+  if (!best) return null;
+  const rest = path.slice(best.prefix.length);
+  return (best.to.replace(/\/$/, '') + rest) || '/';
+}
+
 /** Ghép `base` + path sạch: `('/sub/', '/guide')` → `/sub/guide`. */
 export function withBase(base: string, p: string): string {
   const b = base.replace(/\/$/, '');
@@ -49,6 +74,12 @@ export function writeRedirectPages(opts: {
 }): void {
   const { outDir, redirects, base, routePaths, log } = opts;
   for (const [from, to] of Object.entries(redirects)) {
+    if (wildcardPrefix(from) !== null) {
+      // Prefix redirect: không biết trước path con nào bị request → không phát file tĩnh,
+      // chỉ áp dụng ở client (dev/SPA fallback).
+      log.warn(`redirects: "${from}" là prefix redirect — chỉ áp dụng ở client (dev/SPA fallback), không phát file tĩnh`);
+      continue;
+    }
     if (routePaths.has(from)) {
       log.warn(`redirects: "${from}" trùng route thật — bỏ qua redirect`);
       continue;
@@ -73,7 +104,7 @@ export function clientRedirectTarget(
 ): string | null {
   if (!redirects) return null;
   const clean = here.length > 1 ? here.replace(/\/+$/, '') : here;
-  const to = redirects[clean];
+  const to = matchRedirect(clean, redirects);
   return to ? withBase(base, to) : null;
 }
 

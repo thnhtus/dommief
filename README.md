@@ -76,7 +76,7 @@ export default defineConfig({
 | markdown.shiki | github themes | Shiki themes or false |
 | markdown.lineNumbers | false | Line numbers |
 | search.enabled | true | Client search index |
-| redirects | {} | Redirect map: `{ '/old': '/new' }` (relative to `base`) |
+| redirects | {} | Redirect map: `{ '/old': '/new' }` (relative to `base`); a key ending in `/*` is a prefix redirect |
 | i18n.acceptLanguageRedirect | false | Redirect lần đầu theo `navigator.languages` (opt-in) |
 | plugins | [] | Plugin array |
 
@@ -222,6 +222,17 @@ redirects: { '/guide/getting-started': '/docs/get-started', '/old': '/new' },
 Build phát `dist/<old>/index.html` chứa `<meta http-equiv="refresh">` + canonical + `noindex` + script
 (giữ `?query`/`#hash`), để static host không trả 404 cho link cũ. Ở dev, client tự `location.replace` trước khi hydrate.
 Path trùng route thật bị bỏ qua kèm warning; redirect trỏ về chính nó bị từ chối lúc validate config.
+
+Prefix redirect dùng key kết thúc bằng `/*`: phần còn lại của path được nối vào đích, exact key luôn thắng prefix
+(và prefix dài nhất thắng trong các prefix):
+
+```ts
+redirects: { '/old/*': '/new', '/old/special': '/elsewhere' },
+// /old/a/b → /new/a/b, /old/special → /elsewhere
+```
+
+Prefix redirect không biết trước path con nào sẽ bị request nên chỉ áp dụng ở client (dev/SPA fallback); build
+không phát file tĩnh cho chúng và log warning.
 
 ### Giới hạn
 

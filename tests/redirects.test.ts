@@ -5,7 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   buildRedirectHtml,
   clientRedirectTarget,
+  matchRedirect,
   pickAcceptLanguageLocale,
+  wildcardPrefix,
   withBase,
   writeRedirectPages,
 } from '../packages/core/src/redirects.ts';
@@ -55,6 +57,47 @@ describe('redirects helpers', () => {
     expect(clientRedirectTarget('/old', map, '/sub/')).toBe('/sub/new');
     expect(clientRedirectTarget('/missing', map, '/')).toBeNull();
     expect(clientRedirectTarget('/old', undefined, '/')).toBeNull();
+  });
+
+  it('wildcardPrefix only accepts a trailing /*', () => {
+    expect(wildcardPrefix('/old/*')).toBe('/old');
+    expect(wildcardPrefix('/old')).toBeNull();
+    expect(wildcardPrefix('/old/*/x')).toBeNull();
+  });
+
+  it('matchRedirect prefers exact, then the longest prefix', () => {
+    const map = { '/old': '/new', '/old/*': '/archive', '/old/deep/*': '/deep-archive' };
+    expect(matchRedirect('/old', map)).toBe('/new');
+    expect(matchRedirect('/old/a', map)).toBe('/archive/a');
+    expect(matchRedirect('/old/deep/b/c', map)).toBe('/deep-archive/b/c');
+    expect(matchRedirect('/old/deep', map)).toBe('/deep-archive');
+    expect(matchRedirect('/oldish', map)).toBeNull();
+    expect(matchRedirect('/missing', map)).toBeNull();
+    expect(matchRedirect('/old', undefined)).toBeNull();
+  });
+
+  it('matchRedirect strips a trailing slash on the target before appending', () => {
+    expect(matchRedirect('/old/a', { '/old/*': '/archive/' })).toBe('/archive/a');
+    expect(matchRedirect('/old', { '/old/*': '/archive' })).toBe('/archive');
+  });
+
+  it('clientRedirectTarget follows wildcard entries and applies base', () => {
+    expect(clientRedirectTarget('/old/a/b', { '/old/*': '/new' }, '/sub/')).toBe('/sub/new/a/b');
+    expect(clientRedirectTarget('/old', { '/old/*': '/new' }, '/')).toBe('/new');
+  });
+
+  it('writeRedirectPages does not emit static files for prefix redirects', () => {
+    const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dommief-redirect-'));
+    const warn = vi.fn();
+    writeRedirectPages({
+      outDir,
+      redirects: { '/old/*': '/new' },
+      base: '/',
+      routePaths: new Set(['/new']),
+      log: { warn },
+    });
+    expect(fs.existsSync(path.join(outDir, 'old'))).toBe(false);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('prefix redirect'));
   });
 
   it('pickAcceptLanguageLocale prefers prefix matches and skips current locale', () => {
