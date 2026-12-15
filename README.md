@@ -279,9 +279,12 @@ Create `.dommief/theme/slots/<Name>/index.tsx` or `.dommief/theme/layouts/<Name>
 pnpm install
 pnpm typecheck
 pnpm test
+pnpm test:coverage   # V8 coverage (core src + theme-default), text + json-summary
 pnpm build
 pnpm lint
 ```
+
+Coverage baseline (2026-12-15, `vitest run --coverage`): **81.6% lines / 66.7% branches** before the per-module test additions of change `test-coverage`; the enforced thresholds in `vitest.config.ts` are intentionally set below that baseline. `coverage/` is gitignored.
 
 ## License
 

@@ -72,7 +72,7 @@ export function dommiefSitePlugin(state: DommiefState): Plugin {
           locales: config.locales,
           themeConfig: config.themeConfig,
           frontmatter,
-          search: { enabled: config.search.enabled },
+          search: { enabled: config.search.enabled, provider: config.search.provider, options: config.search.options },
           messages,
           redirects: config.redirects,
           acceptLanguageRedirect: config.i18n.acceptLanguageRedirect,
