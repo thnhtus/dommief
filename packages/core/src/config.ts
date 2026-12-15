@@ -68,6 +68,14 @@ export const ConfigSchema = z
         lineNumbers: z.boolean().default(false),
       })
       .default({ shiki: { themes: { light: 'github-light', dark: 'github-dark' } }, lineNumbers: false }),
+    /** Tách vendor chunk ở client build (DM-938). `'off'` = một entry chunk như cũ. */
+    build: z
+      .object({
+        chunking: z.enum(['off', 'vendor']).default('vendor'),
+        /** package name (node_modules/<pkg>/) → tên chunk; đè lên nhóm mặc định react/router/search. */
+        chunkGroups: z.record(z.string(), z.array(z.string())).default({}),
+      })
+      .default({ chunking: 'vendor', chunkGroups: {} }),
     /** Search index (DM-801). */
     search: z
       .object({
@@ -145,6 +153,7 @@ export interface ResolvedConfig extends RouteConfig {
   /** DM-redirects: map path nguồn → path đích (đã normalize bỏ `/` cuối). */
   redirects: Record<string, string>;
   markdown: { shiki: false | { themes: { light: string; dark: string } }; lineNumbers: boolean };
+  build: { chunking: 'off' | 'vendor'; chunkGroups: Record<string, string[]> };
   plugins?: DommiefPlugin[];
   /** Plugin load từ `plugin.ts` của theme trong chain (local → package → fallback), xem loadThemePlugins. */
   themePlugins: unknown[];
@@ -258,6 +267,7 @@ export function resolveConfig(userConfig: UserConfig, opts: ResolveOptions): Res
     i18n: c.i18n,
     redirects: normalizeRedirects(c.redirects),
     markdown: c.markdown,
+    build: c.build,
     plugins: (c.plugins ?? []) as DommiefPlugin[],
   themePlugins: [],
   };

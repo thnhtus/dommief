@@ -79,6 +79,8 @@ export default defineConfig({
 | search.provider | local | `local` (MiniSearch) or an external provider: `algolia` / `meilisearch` |
 | search.options | {} | Public provider options (`appId`/`apiKey`/`index` or `host`/`apiKey`/`index`) — never an admin key |
 | redirects | {} | Redirect map: `{ '/old': '/new' }` (relative to `base`); a key ending in `/*` is a prefix redirect |
+| build.chunking | 'vendor' | `'vendor'` tách react/router/search thành chunk riêng; `'off'` = một entry chunk |
+| build.chunkGroups | {} | package name → tên chunk, đè lên nhóm mặc định (vd `{ heavy: ['chart.js'] }`) |
 | i18n.acceptLanguageRedirect | false | Redirect lần đầu theo `navigator.languages` (opt-in) |
 | plugins | [] | Plugin array |
 

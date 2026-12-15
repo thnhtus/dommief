@@ -10,6 +10,7 @@ import type { ResolvedConfig } from './config.js';
 import type { PluginHookHost } from './plugins.js';
 import type { Logger } from './log.js';
 import type { Route } from './types.js';
+import { winPath } from './utils/path.js';
 import { collect, check, formatIssues } from './link-check.js';
 import { TransformCache, type CacheStats } from './cache.js';
 import { matchExclude } from './exclude.js';
@@ -177,6 +178,28 @@ function routesByPath(routes: Route[]): Record<string, { path: string }> {
   return Object.fromEntries(routes.map((r) => [r.path, { path: r.path }]));
 }
 
+// DM-938: tách vendor khỏi entry chunk để trang không phải tải code không dùng tới.
+// Nhóm mặc định theo package; user `build.chunkGroups` được kiểm trước để có thể đè lên.
+const DEFAULT_CHUNK_GROUPS: Record<string, string[]> = {
+  react: ['react', 'react-dom', 'scheduler'],
+  router: ['react-router'],
+  search: ['minisearch'],
+};
+
+/** package name → chunk, khớp qua `/node_modules/<pkg>/` nên đúng cả với path lồng của pnpm. */
+export function createManualChunks(userGroups: Record<string, string[]> = {}): (id: string) => string | undefined {
+  // User group khai trước nên thắng nhóm mặc định khi cùng package (Object.assign: giá trị sau đè).
+  const byPkg = new Map<string, string>();
+  for (const [name, pkgs] of Object.entries(DEFAULT_CHUNK_GROUPS)) for (const pkg of pkgs) byPkg.set(pkg, name);
+  for (const [name, pkgs] of Object.entries(userGroups)) for (const pkg of pkgs) byPkg.set(pkg, name);
+  return (id) => {
+    // Lấy segment node_modules CUỐI (pnpm lồng `.pnpm/<pkg>@<ver>/node_modules/<pkg>/`) và bỏ version.
+    let pkg: string | undefined;
+    for (const m of winPath(id).matchAll(/\/node_modules\/((?:@[^/]+\/)?[^/]+)\//g)) pkg = m[1]!.replace(/@[^/]*$/, '');
+    return pkg ? byPkg.get(pkg) : undefined;
+  };
+}
+
 export async function runBuild({ root, config, host, log }: BuildOptions): Promise<BuildResult> {
   // `config.linkCheck` đã gộp `--no-link-check` qua `loadConfig` (config.ts); không cần tham số riêng ở đây.
   const linkCheckEnabled = config.linkCheck !== false;
@@ -207,7 +230,21 @@ export async function runBuild({ root, config, host, log }: BuildOptions): Promi
   }
 
   // (a) client build → outDir/
-  await timed('client', () => build({ root, plugins: plugins(), base: config.base, build: { outDir: distDir, emptyOutDir: true } }));
+  const clientOutput = await timed('client', () => build({
+    root,
+    plugins: plugins(),
+    base: config.base,
+    build: {
+      outDir: distDir,
+      emptyOutDir: true,
+      ...(config.build.chunking === 'off' ? {} : { rollupOptions: { output: { manualChunks: createManualChunks(config.build.chunkGroups) } } }),
+    },
+  }));
+  // DM-938: liệt kê chunk JS đã phát (tên + KB) để thấy ngay chunk nào phình ra.
+  const outputs = Array.isArray(clientOutput) ? clientOutput.flatMap((o) => o.output ?? []) : (clientOutput as { output?: unknown[] }).output ?? [];
+  for (const out of outputs as { type: string; fileName: string; code?: string }[]) {
+    if (out.type === 'chunk' && out.fileName.endsWith('.js')) log.info(`  chunk ${out.fileName} ${((out.code?.length ?? 0) / 1024).toFixed(1)} KB`);
+  }
 
   // (b) SSR build → .dommief/server/server.mjs.
   // KHÔNG dùng `.dommief` thẳng làm outDir: `emptyOutDir: true` xóa SẠCH thư mục đó trước

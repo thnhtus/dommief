@@ -79,6 +79,16 @@ describe('locale id (#15)', () => {
   });
 });
 
+describe('build.chunking', () => {
+  it('mặc định vendor + chunkGroups rỗng; giá trị lạ -> config_invalid', () => {
+    expect(resolve({}).build).toEqual({ chunking: 'vendor', chunkGroups: {} });
+    expect(resolve({ build: { chunking: 'off', chunkGroups: { heavy: ['minisearch'] } } }).build).toEqual({ chunking: 'off', chunkGroups: { heavy: ['minisearch'] } });
+    const e = fail(() => resolve({ build: { chunking: 'nope' } } as never));
+    expect(e.code).toBe('config_invalid');
+    expect(e.message).toContain('build.chunking');
+  });
+});
+
 describe('loadConfigFile', () => {
   it('loads the real fixture through Vite and resolves title', async () => {
     const dir = join(fileURLToPath(new URL('.', import.meta.url)), 'fixtures/config-project');
