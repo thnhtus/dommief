@@ -27,6 +27,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm -C packages/core build
+      # Surface artifact đã publish (entry non-empty, export public, CLI chạy) TRƯỚC khi có job nào
+      # consume dist — lỗi build im lặng sẽ dừng ở đây thay vì trong smoke tarball.
+      - run: pnpm check:dist
       # Workspace bin `dommief` trỏ tới packages/core/dist/cli.js — artifact chỉ được sinh ra sau
       # `pnpm install` + build core. Trên runner sạch, pnpm bỏ qua link bin lúc install (ENOENT
       # dist/cli.js), nên `pnpm -C examples/docs build` gãy `dommief: not found`. Gọi CLI đã build

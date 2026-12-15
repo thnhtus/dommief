@@ -281,6 +281,7 @@ pnpm typecheck
 pnpm test
 pnpm test:coverage   # V8 coverage (core src + theme-default), text + json-summary
 pnpm build
+pnpm check:dist      # sau `pnpm -C packages/core build`: entry non-empty, export public, CLI chạy
 pnpm lint
 ```
 
