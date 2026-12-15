@@ -87,6 +87,15 @@ export const ConfigSchema = z
           if (!from.startsWith('/') || !to.startsWith('/')) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: `redirects "${from}" → "${to}" phải bắt đầu bằng "/"` });
           }
+          if (from.includes('*') && !from.endsWith('/*')) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: `redirects "${from}": "*" chỉ được ở cuối dạng "/prefix/*"` });
+          }
+          if (from === '/*') {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: `redirects "${from}": prefix rỗng không được phép` });
+          }
+          if (to.includes('*')) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: `redirects "${from}": đích "${to}" không được chứa "*"` });
+          }
           if (trimSlash(from) === trimSlash(to)) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: `redirects "${from}" trỏ về chính nó` });
           }

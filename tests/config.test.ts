@@ -142,4 +142,19 @@ describe('redirects config', () => {
     expect(e.code).toBe('config_invalid');
     expect(e.message).toContain('chính nó');
   });
+
+  it('accepts a trailing /* prefix key and normalizes it', () => {
+    expect(resolve({ redirects: { '/old/*': '/new' } }).redirects).toEqual({ '/old/*': '/new' });
+  });
+
+  it('rejects a * that is not a trailing prefix marker', () => {
+    const e = fail(() => resolve({ redirects: { '/old/*/x': '/new' } }));
+    expect(e.code).toBe('config_invalid');
+    expect(e.message).toContain('/prefix/*');
+  });
+
+  it('rejects an empty prefix and a * in the target', () => {
+    expect(fail(() => resolve({ redirects: { '/*': '/new' } })).message).toContain('prefix rỗng');
+    expect(fail(() => resolve({ redirects: { '/old/*': '/new/*' } })).message).toContain('không được chứa');
+  });
 });
