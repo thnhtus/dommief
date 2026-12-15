@@ -59,6 +59,20 @@ const tweak = definePlugin({
 export default defineConfig({ plugins: [tweak] });
 ```
 
+## Vite plugin modes
+
+The Dommief Vite plugin declares which mode it runs in (`packages/core/src/vite/plugin.ts`):
+
+| `mode` | Installs | Used by |
+| --- | --- | --- |
+| `dev` (default) | dev middleware + theme-alias hot reload in `serve` | `dommief dev` |
+| `preview` | SPA fallback in `vite preview` (same middleware as `dommief preview`) | preview tooling |
+| `all` | both hooks | embedders that run dev and preview from one setup |
+
+An unsupported value throws `DommiefError` with code `invalid_plugin_mode`. The SPA fallback lives
+in `packages/core/src/vite/previewFallback.ts` and is shared with `dommief preview`, so preview
+behavior cannot drift between the two paths.
+
 ## Limits
 
 - No plugin registry, sandbox, or compatibility matrix beyond the tests in

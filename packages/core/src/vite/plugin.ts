@@ -2,6 +2,8 @@ import { transformWithOxc, type Plugin } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, type ResolvedConfig } from '../config.js';
+import { DommiefError } from '../markdown/errors.js';
+import { previewFallbackPlugin } from './previewFallback.js';
 import { createPluginHost, type PluginHookHost } from '../plugins.js';
 import { transformMarkdown, BUILTIN_TRANSFORM_HASH } from '../markdown/index.js';
 import { resolveClientFile, resolveThemeApiFile } from '../paths.js';
@@ -33,6 +35,9 @@ export interface DommiefPluginOptions {
   host?: PluginHookHost;
   /** Chỉ `dommief build` truyền vào (DM-406); dev chạy trong bộ nhớ Vite nên không cache. */
   cache?: TransformCache;
+  /** Mode của plugin (DM-932): 'dev' (mặc định) cài middleware dev; 'preview' cài SPA fallback
+   * cho `vite preview`; 'all' cài cả hai. Build không cần mode: hook build luôn chạy. */
+  mode?: 'dev' | 'preview' | 'all';
   /** DM-801: thu `PageMeta.texts` ngay trong lượt transform đã có (cả cache hit lẫn miss —
    * payload cache luôn chứa `meta.texts`), KHÔNG transform lại file .md ở bước search index
    * riêng — nếu không phải tự dựng lại `routesHash`/`pipelineHash` khớp hệt để trúng cache
@@ -43,7 +48,13 @@ export interface DommiefPluginOptions {
 
 // Plugin tổng hợp: transform md + ?meta + entry ảo, và uỷ thác virtual:dommief/routes
 // + virtual:dommief/site cho hai plugin riêng để invalidate độc lập (DM-206/209).
+const PLUGIN_MODES = ['dev', 'preview', 'all'] as const;
+
 export function dommiefPlugin(opts: DommiefPluginOptions) {
+  const mode = opts.mode ?? 'dev';
+  if (!PLUGIN_MODES.includes(mode)) {
+    throw new DommiefError(`mode "${String(mode)}" không hợp lệ (chỉ nhận: ${PLUGIN_MODES.join(', ')})`, { code: 'invalid_plugin_mode' });
+  }
   let loaded: { config: ResolvedConfig; host: PluginHookHost } | undefined =
     opts.config ? { config: opts.config, host: opts.host ?? createPluginHost(opts.config.plugins ?? []) } : undefined;
   const state = createState(opts.root, () => {
@@ -183,7 +194,7 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
       }
       return out;
     } },
-    configureServer(server) {
+    ...(mode === 'preview' ? {} : { configureServer(server) {
       // DM-502: thêm/xoá file trong `.dommief/theme/**` phải đăng ký lại alias KHÔNG restart server.
       // Alias cũ đã bị các module khác import tĩnh ⇒ không cách nào HMR theo chuẩn, phải full-reload.
       const localThemeDir = winPath(path.resolve(opts.root, '.dommief', 'theme')) + '/';
@@ -196,7 +207,16 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
       };
       server.watcher.on('add', (f) => { if (winPath(f).startsWith(localThemeDir)) update(); });
       server.watcher.on('unlink', (f) => { if (winPath(f).startsWith(localThemeDir)) update(); });
-    },
+    } }),
+    ...(mode === 'dev' ? {} : (() => {
+      const fallback = previewFallbackPlugin({
+        outDir: path.resolve(opts.root, (opts.config ?? loaded?.config)?.outDir ?? 'dist'),
+        base: (opts.config ?? loaded?.config)?.base ?? '/',
+      });
+      const hook = fallback.configurePreviewServer;
+      const fn = typeof hook === 'function' ? hook : hook?.handler;
+      return fn ? { configurePreviewServer: fn } : {};
+    })()),
   };
   return [markdownPlugin, dommiefRoutesPlugin(state), dommiefSitePlugin(state), dommiefSearchIndexPlugin(state)] as Plugin[];
 }
