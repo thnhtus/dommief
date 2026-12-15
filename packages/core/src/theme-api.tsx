@@ -104,7 +104,7 @@ export function SearchRuntimeProvider({ value, children }: { value: SearchRuntim
 }
 
 async function createWorkerRuntime(site: SiteData): Promise<SearchRuntime | null> {
-  if (typeof window === 'undefined' || typeof Worker === 'undefined') return null; // SSR.
+  if (typeof window === 'undefined') return null; // SSR.
   const provider = site.search?.provider ?? 'local';
   if (provider !== 'local') {
     // Provider ngoài: không cần worker/index local — chỉ gọi API search bằng public key trong
@@ -114,6 +114,7 @@ async function createWorkerRuntime(site: SiteData): Promise<SearchRuntime | null
       search: (query: string) => searchWithProvider(query, { provider, options }),
     };
   }
+  if (typeof Worker === 'undefined') return null;
   const manifestMod = (await import('virtual:dommief/search-index')) as { default: SearchManifest };
   if (!Object.keys(manifestMod.default.locales).length) return null; // search.enabled === false.
   // Đường dẫn TƯƠNG ĐỐI tới file NGUỒN: theme-api luôn được alias về src (paths.ts) nên Vite worker
