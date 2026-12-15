@@ -9,7 +9,7 @@
 ## 2. CI wiring
 
 - [x] 2.1 Add the check step to `.github/workflows/ci.yml` `build-and-test`, right after `pnpm -C packages/core build` and before the example-site build.
-- [ ] 2.2 Run the workflow manually (`workflow_dispatch`) and confirm the new step passes; document the job in the change notes.
+- [x] 2.2 Run the workflow manually (`workflow_dispatch`) and confirm the new step passes; document the job in the change notes.
 
 ## 3. Docs
 
