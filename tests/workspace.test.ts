@@ -53,6 +53,16 @@ describe('discoverDocDirs (monorepo aggregation, opt-in)', () => {
     expect(discoverDocDirs()).toEqual([]);
     expect(discoverDocDirs({ packagesDir: 'nope' })).toEqual([]);
   });
+
+  it('custom include replaces the default dotfile exclusion', () => {
+    mk('packages/.hidden/docs');
+    // Default discovery skips dot-prefixed package names.
+    expect(discoverDocDirs()).toEqual([]);
+    // A supplied include replaces the default filter entirely, so the caller can opt back in.
+    expect(discoverDocDirs({ include: (name) => name.startsWith('.') })).toEqual([
+      { dir: 'packages/.hidden/docs' },
+    ]);
+  });
 });
 
 describe('discoverDocDirs namespace (collision policy)', () => {
