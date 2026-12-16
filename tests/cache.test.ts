@@ -156,5 +156,7 @@ describe('TransformCache (DM-406)', () => {
     expect(calls).toBe(2); // cacheable=false -> KHÔNG đọc/ghi cache, mỗi lần gọi đều compute lại
     expect(r1).not.toEqual(r2); // compute trả code khác mỗi lần (c1, c2) để phân biệt được với hit
     expect(fs.readdirSync(cache.dir, { recursive: true } as any).length).toBe(0); // không ghi file cache nào
+    // Trang chủ đích không cache được: miss reason riêng, không gán nhầm lý do invalidation ('new'/md-changed/...).
+    expect(cache.stats.missReasons['/api.md']).toBe('non-cacheable');
   });
 });
