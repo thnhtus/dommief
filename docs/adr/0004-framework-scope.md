@@ -27,3 +27,11 @@ Frame "support every FE framework" as three distinct layers, with different comm
 - Other frameworks are not first-party deep integrations; they are reachable through static docs (L0), community/plugin extractors and the standards-based web-components track (L1), or manual API tables.
 - The extension point avoids forking core for each docgen, but does not promise a maintained adapter or playground for every framework.
 - ADR 0003 continues to govern sandbox/playground runtime; this ADR clarifies the documentation/content and metadata-extraction scope and records why universal live component support is deferred rather than implied by the docs-platform direction.
+
+## Industry research (2026-12-16)
+
+External research on mature documentation/playground tools supports the L0/L1/L2 boundary above; full notes: [multi-framework component docs research](../discovery/multi-framework-component-docs-research.md).
+
+- **Custom Elements Manifest** (open-wc) is the neutral metadata standard for Web Components (Lit, Stencil, FAST, Ionic, Vaadin, Angular Elements); docs tooling and Storybook's Web Components addon consume `custom-elements.json` from a build-time analyzer — validating the built-in CEM extractor as the broad standards-based L1 track.
+- **Storybook's** multi-framework model is renderer + builder + framework preset with per-framework docgen and optional packages; deep metaframework/runtime fidelity is a large maintained surface — supporting the pluggable extractor host + optional peer adapters rather than N first-party runtimes.
+- **Live in-browser playgrounds** are usually delegated to maintained sandboxes (Sandpack/WebContainers), framework-specific playgrounds are early/niche, and React Native has no web runtime (Expo Snack/device) — reinforcing the L2 deferral in ADR 0003 and the static `SandboxFrame` approach.
