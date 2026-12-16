@@ -83,7 +83,7 @@ export function computePipelineHash(opts: { code?: unknown; plugins?: unknown[];
   return sha(stableStringify({ code: opts.code ?? null, plugins, builtin: opts.builtin ?? null, codeVersion: CODE_PIPELINE_VERSION }));
 }
 
-export type MissReason = 'new' | 'md-changed' | 'config-changed' | 'pipeline-changed';
+export type MissReason = 'new' | 'md-changed' | 'config-changed' | 'pipeline-changed' | 'non-cacheable';
 
 export interface CacheStats {
   hit: number;
@@ -155,7 +155,9 @@ export class TransformCache {
     }
     if (first) {
       this.stats.miss++;
-      this.stats.missReasons[file] = this.reasonFor(file, input, context);
+      // cacheable=false (vd trang có <API src> phụ thuộc file ngoài key): đây là chủ đích không cache,
+      // không phải invalidation do nội dung/cấu hình/version đổi -> gán reason riêng thay vì 'new'.
+      this.stats.missReasons[file] = cacheable ? this.reasonFor(file, input, context) : 'non-cacheable';
     }
     this.counted.add(file);
     const payload = await compute();

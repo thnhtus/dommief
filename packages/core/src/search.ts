@@ -26,7 +26,7 @@ export interface BuildSearchIndexOptions {
   routes: Route[];
   loadPageMeta: (route: Route) => PageMeta | Promise<PageMeta>;
   config: { locales: ResolvedLocale[] };
-  /** Plugin host để chạy `modifySearchDocuments` trước khi index (dev server hiện không truyền). */
+  /** Plugin host để chạy `modifySearchDocuments` trước khi index; được truyền ở cả build (build.ts) lẫn dev search middleware (searchIndexPlugin.ts). */
   hooks?: { applyModifySearchDocuments(docs: SearchDocument[], ctx: { locale: string }): SearchDocument[] };
 }
 
