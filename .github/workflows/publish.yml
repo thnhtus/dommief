@@ -1,8 +1,12 @@
 name: Publish
 
-# Chạy tay: Actions → Run workflow, hoặc `gh workflow run publish`.
+# Tự động publish khi push tag `v*` (vd `git tag v0.5.0 && git push origin v0.5.0`).
+# Vẫn chạy tay được: Actions → Run workflow.
 # Theme mặc định đóng gói sẵn trong `dommief` — chỉ publish 1 package.
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 jobs:
