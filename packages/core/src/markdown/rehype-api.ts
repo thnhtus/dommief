@@ -2,37 +2,12 @@ import { visit } from 'unist-util-visit';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { DommiefError } from './errors.js';
+import { builtInExtractors, resolveExtractor } from './extractors/registry.js';
+import type { ApiEntry, ApiExtractor, ApiExtractorContext } from './extractors/types.js';
 
-// Nạp react-docgen-typescript (kéo theo cả TypeScript) CHỈ khi trang có `<API>`: import ở đầu file
-// làm mọi site crash lúc khởi động nếu typescript cài được không có API JS cũ (TS 7).
-let docgen: typeof import('react-docgen-typescript') | undefined;
-function loadDocgen(): typeof import('react-docgen-typescript') {
-  if (docgen) return docgen;
-  try {
-    docgen = createRequire(import.meta.url)('react-docgen-typescript');
-    return docgen!;
-  } catch (e) {
-    throw new DommiefError(`<API> cần react-docgen-typescript + typescript 5.x: ${(e as Error).message}`, { code: 'api_docgen_unavailable' });
-  }
-}
-
-export interface ApiProp {
-  name: string;
-  type?: string;
-  required?: boolean;
-  description?: string;
-  defaultValue?: any;
-}
-
-export interface ApiEntry {
-  displayName: string;
-  description?: string;
-  props: ApiProp[];
-  src: string;
-  hash: string;
-}
+// ApiEntry/ApiProp được định nghĩa trung lập trong extractors/types; re-export để
+// các import cũ từ './rehype-api.js' và package entry point tiếp tục hoạt động.
+export type { ApiEntry, ApiProp, ApiExtractor } from './extractors/types.js';
 
 // Cache theo file tuyệt đối (một entry mỗi file, thay bằng bản mới khi hash đổi — map không phình mãi theo #17).
 const apiCache = new Map<string, { hash: string; entries: ApiEntry[] }>();
@@ -50,7 +25,18 @@ export function resolveApiSrc(src: string, filePath: string): string {
   return path.isAbsolute(src) ? src : path.resolve(base, src);
 }
 
-export function buildApiTable(src: string, filePath: string = ''): ApiEntry[] | null {
+export interface BuildApiTableOptions {
+  /** Extractor registry cho lượt transform; mặc định built-in (React + Vue) + không plugin. */
+  extractors?: ApiExtractor[];
+  /** Sink nhận cảnh báo cụ thể từ extractor (vd thiếu optional adapter); đẩy vào warnings của trang. */
+  warn?: (message: string) => void;
+}
+
+export function buildApiTable(
+  src: string,
+  filePath: string = '',
+  options: BuildApiTableOptions = {},
+): ApiEntry[] | null {
   const abs = resolveApiSrc(src, filePath);
   let content: string;
   try {
@@ -62,37 +48,44 @@ export function buildApiTable(src: string, filePath: string = ''): ApiEntry[] | 
   const cached = apiCache.get(abs);
   if (cached && cached.hash === hash) return cached.entries;
 
-  // loadDocgen() ngoài try: thiếu/sai bản typescript phải báo lỗi, không được nuốt thành "No API data".
-  const parser = loadDocgen().withDefaultConfig({});
-  let docs: any[];
-  try {
-    docs = parser.parse(abs) ?? [];
-  } catch {
-    return null; // file không parse được (cú pháp lỗi) → caller cảnh báo, không nuốt im lặng
+  const extractors = options.extractors ?? builtInExtractors;
+  const extractor = resolveExtractor(extractors, abs);
+  if (!extractor) {
+    options.warn?.(
+      `[dommief] <API src="${src}">: không có bộ trích xuất nào xử lý loại file này ` +
+        `(${path.extname(abs) || 'unknown'}). Hỗ trợ sẵn: React TS/JS${extractors.some((e) => e.id === 'vue-docgen-api') ? ', Vue SFC' : ''}.`,
+    );
+    return null;
   }
 
-  const entries: ApiEntry[] = (docs || []).map((d: any) => ({
-    displayName: d.displayName,
-    description: d.description || '',
+  // React extractor ném DommiefError api_docgen_unavailable khi thiếu runtime bắt buộc —
+  // lỗi đó cố ý truyền lên (không catch), giữ nguyên hành vi cũ. Vue adapter thiếu peer thì
+  // tự cảnh báo mềm qua ctx.warn + trả null.
+  const extractorCtx: ApiExtractorContext = {};
+  if (options.warn) extractorCtx.warn = options.warn;
+  const components = extractor.extract({ absPath: abs, content, src }, extractorCtx);
+  if (!components) return null;
+
+  const entries: ApiEntry[] = components.map((c) => ({
+    displayName: c.displayName,
+    description: c.description || '',
+    props: c.props,
     src: abs,
     hash,
-    props: Object.values(d.props || {}).map((p: any) => ({
-      name: p.name,
-      type: p.type?.name ?? p.type?.raw ?? '',
-      required: !!p.required,
-      description: p.description || '',
-      defaultValue: p.defaultValue?.value,
-    })),
   }));
 
   apiCache.set(abs, { hash, entries });
   return entries;
 }
 
-export function rehypeApi() {
+export interface RehypeApiOptions {
+  extractors?: ApiExtractor[];
+}
+
+export function rehypeApi(options: RehypeApiOptions = {}) {
   return (tree: any, file: any) => {
     // file.data.apiSrcFiles: để caller (vite/plugin.ts) `addWatchFile` từng file — Vite chỉ tự
-    // watch file.md, không biết plugin có đọc thêm .tsx (#17).
+    // watch file.md, không biết plugin có đọc thêm .tsx/.vue (#17).
     const apis: any[] = Array.isArray((file?.data as any)?.apis) ? (file.data as any).apis : [];
     const watched: string[] = Array.isArray((file?.data as any)?.apiSrcFiles) ? (file.data as any).apiSrcFiles : [];
     const warnings: string[] = Array.isArray((file?.data as any)?.warnings) ? (file.data as any).warnings : [];
@@ -105,9 +98,20 @@ export function rehypeApi() {
       if (!src) return;
 
       const abs = resolveApiSrc(src, filePath);
-      const data = buildApiTable(src, filePath);
+      let extractorWarned = false;
+      const data = buildApiTable(src, filePath, {
+        extractors: options.extractors ?? builtInExtractors,
+        warn: (m: string) => {
+          extractorWarned = true;
+          warnings.push(m);
+        },
+      });
       watched.push(abs);
-      if (!data?.length) warnings.push(`<API src="${src}">: ${data ? 'no component found (syntax error or no exported component)' : 'file missing or failed to parse'}: ${abs}`);
+      // Nếu extractor đã phát cảnh báo cụ thể/actionable (vd thiếu optional adapter, không hỗ trợ
+      // loại file) thì không đẩy thêm cảnh báo parse chung gây nhiễu.
+      if (!data?.length && !extractorWarned) {
+        warnings.push(`<API src="${src}">: ${data ? 'no component found (syntax error or no exported component)' : 'file missing or failed to parse'}: ${abs}`);
+      }
 
       apis.push({ id: hashFileContent(src + filePath).slice(0, 8), src: abs, data });
 
