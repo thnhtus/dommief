@@ -2,6 +2,7 @@ import type { Route } from './types.js';
 import { DommiefError } from './markdown/errors.js';
 import type { ResolvedConfig } from './config.js';
 import type { SearchDocument } from './search.js';
+import type { ApiExtractor } from './markdown/extractors/types.js';
 
 export interface SearchDocumentsContext {
   locale: string;
@@ -23,6 +24,8 @@ export type DommiefPluginObject = {
   addVitePlugins?: () => unknown | unknown[];
   /** Sửa danh sách document của search index trước khi index (mỗi locale một lần). */
   modifySearchDocuments?: (docs: SearchDocument[], ctx: SearchDocumentsContext) => SearchDocument[] | void;
+  /** Đóng góp bộ trích xuất metadata component (vd Vue SFC) cho `<API>`; additive, optional. */
+  addApiExtractors?: () => ApiExtractor | ApiExtractor[] | void;
   addRemarkPlugins?: () => unknown | unknown[];
   addRehypePlugins?: () => unknown | unknown[];
   addHtmlHeadTags?: () => string | string[] | void;
@@ -62,6 +65,7 @@ export class PluginHookHost {
   modifyRoutes = new Hook<Route[], Route[]>('modifyRoutes' as any);
   addVitePlugins = new Hook<void, unknown[]>('addVitePlugins' as any);
   modifySearchDocuments = new Hook<{ docs: SearchDocument[]; ctx: SearchDocumentsContext }, SearchDocument[]>('modifySearchDocuments' as any);
+  apiExtractors = new Hook<void, unknown>('addApiExtractors' as any);
   addRemarkPlugins = new Hook<void, unknown[]>('addRemarkPlugins' as any);
   addRehypePlugins = new Hook<void, unknown[]>('addRehypePlugins' as any);
   addHtmlHeadTags = new Hook<void, string | string[]>('addHtmlHeadTags' as any);
@@ -92,6 +96,16 @@ export class PluginHookHost {
       if (r !== undefined) value = r as SearchDocument[];
     }
     return value;
+  }
+  /** Extractor do plugin đóng góp; flatten mảng, bỏ giá trị rỗng. Built-in extractors do registry tự thêm. */
+  applyApiExtractors(): ApiExtractor[] {
+    const out: ApiExtractor[] = [];
+    for (const t of this.apiExtractors.taps) {
+      const r = (t.fn as any)();
+      if (Array.isArray(r)) out.push(...r.flat());
+      else if (r) out.push(r as ApiExtractor);
+    }
+    return out;
   }
   collectRemarkPlugins(): unknown[] {
     const out: unknown[] = [];
@@ -147,6 +161,7 @@ export function registerPlugin(host: PluginHookHost, plugin: DommiefPlugin | nul
   if (typeof p.addRemarkPlugins === 'function') host.addRemarkPlugins.tap(name, p.addRemarkPlugins as any);
   if (typeof p.addVitePlugins === 'function') host.addVitePlugins.tap(name, p.addVitePlugins as any);
   if (typeof p.modifySearchDocuments === 'function') host.modifySearchDocuments.tap(name, p.modifySearchDocuments as any);
+  if (typeof p.addApiExtractors === 'function') host.apiExtractors.tap(name, p.addApiExtractors as any);
   if (typeof p.addRehypePlugins === 'function') host.addRehypePlugins.tap(name, p.addRehypePlugins as any);
   if (typeof p.addHtmlHeadTags === 'function') host.addHtmlHeadTags.tap(name, p.addHtmlHeadTags as any);
   if (typeof p.onBuildEnd === 'function') host.onBuildEnd.tap(name, p.onBuildEnd as any);

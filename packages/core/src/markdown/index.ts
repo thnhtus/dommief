@@ -17,6 +17,7 @@ import { rehypeTaskList } from './rehype-task-list.js';
 import { rehypeText } from './rehype-text.js';
 import { rehypeDemo, remarkDemoMeta } from './rehype-demo.js';
 import { rehypeApi, buildApiTable } from './rehype-api.js';
+import { createApiExtractors } from './extractors/registry.js';
 import { findComponentEntry } from '../library.js';
 import { remarkContainer } from './remark-container.js';
 import { remarkCodeMeta, rehypeCode, type RehypeCodeOptions } from './rehype-code.js';
@@ -93,6 +94,7 @@ export interface TransformMarkdownOptions {
 }
 export async function transformMarkdown(source: string, file: string, opts: TransformMarkdownOptions = {}): Promise<{ code: string; meta: PageMeta; warnings: string[]; apiSrcFiles: string[]; demos: { id: string; source: string; src?: string }[] }> {
   const host = opts.hooks ?? (opts.plugins ? createPluginHost(opts.plugins) : undefined);
+  const apiExtractors = createApiExtractors(host);
   const remarkPlugins = [...(opts.remarkPlugins ?? []), ...(host ? host.collectRemarkPlugins() : [])];
   const rehypePlugins = [...(opts.rehypePlugins ?? []), ...(host ? host.collectRehypePlugins() : [])];
   let processor: any;
@@ -123,7 +125,7 @@ export async function transformMarkdown(source: string, file: string, opts: Tran
       .use(rehypeDemo)
       // sau rehypeDemo (fence `demo` đã thành DomDemo) và sau rehypeStrip/rehypeText (§3.16).
       .use(rehypeCode, opts.code ?? {})
-      .use(rehypeApi);
+      .use(rehypeApi, { extractors: apiExtractors });
   } catch (e) {
     throw new DommiefError('failed to build pipeline', { file });
   }
@@ -166,7 +168,7 @@ export async function transformMarkdown(source: string, file: string, opts: Tran
       if (!apiSrcFiles.includes(absEntry)) apiSrcFiles.push(absEntry);
 
       // buildApiTable có thể trả null khi docgen fail; cảnh báo gộp 1 lần (per entry).
-      const data = buildApiTable(relSrc, file);
+      const data = buildApiTable(relSrc, file, { extractors: apiExtractors, warn: (m: string) => warnings.push(m) });
       if (!data?.length) {
         const key = 'auto-api-docgen:' + absEntry;
         if (!warnedDocgenFailures.has(key)) {

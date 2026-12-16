@@ -27,6 +27,7 @@ export default defineConfig({ plugins: [banner] });
 | `addHtmlHeadTags()` | — | one tag or an array of tags | while transforming `index.html` |
 | `addVitePlugins()` | — | one Vite plugin or an array (nested arrays flattened) | when the Vite plugin list is assembled for client + SSR builds and the dev server |
 | `modifySearchDocuments(docs, ctx)` | `SearchDocument[]`, `{ locale }` | replacement docs or `void` | before a locale's search index is built (build and dev server) |
+| `addApiExtractors()` | — | one `ApiExtractor` or an array (nested flattened) | when the `<API>` docgen registry is assembled for markdown transforms (build + dev) |
 | `onBuildEnd(ctx)` | `{ config, outDir, routes }` | — (may be async) | once, after SSG/emitters finish |
 
 `setup(host)` can also tap any hook manually via `host.modifyRoutes.tap(name, fn)`.
@@ -42,8 +43,38 @@ export default defineConfig({ plugins: [banner] });
 - `modifySearchDocuments` chains per locale: each plugin receives the previous plugin's result;
   returning `undefined` keeps it. Use it to drop, reorder, or rewrite indexed documents
   (e.g. strip boilerplate, boost section titles) without forking the search pipeline.
+- `addApiExtractors` is additive and flattened; returned extractors join the built-in React/TypeScript
+  and Vue SFC extractors and are routed by source file extension, built-ins first. Return
+  `undefined`/empty to contribute nothing. Use it to support additional component frameworks
+  without forking the `<API>` extraction pipeline.
 - `onBuildEnd` hooks are awaited sequentially in registration order. A throw fails the build.
 - `setup` returning a Promise throws `plugin_setup_async` (a tapped hook would otherwise never run).
+
+## Component API extractors (`<API>`)
+
+`<API src="./Comp.tsx">` extracts a props table from a component source. Built-in extractors:
+
+- **React / TypeScript** (`.ts/.tsx/.js/.jsx`) via `react-docgen-typescript` (required dependency).
+- **Vue 3 SFC** (`.vue`) via the OPTIONAL peer `vue-docgen-api`. Install it only when you document
+  Vue components:
+
+  ```bash
+  pnpm add -D vue-docgen-api
+  ```
+
+  If a `.vue` source is referenced without `vue-docgen-api`, the build records an install-hint
+  warning and continues; React-only sites never load Vue tooling.
+
+Plugins add extractors for other frameworks through `addApiExtractors()`. An extractor declares
+`handles(absPath)` and a synchronous `extract({ absPath, content, src }, ctx)` returning normalized
+`{ displayName, description, props[] }` entries, or `null` to decline. Use `ctx.warn(message)` for an
+actionable, non-fatal problem such as a missing optional adapter. Extractors run after the
+built-ins; the first whose `handles()` matches the file wins.
+
+> Non-React live component playgrounds are not provided; `<SandboxFrame>` is a static web-HTML
+> iframe. See ADR 0003 and ADR 0004.
+
+---
 
 ## Example: search documents + extra Vite plugin
 
