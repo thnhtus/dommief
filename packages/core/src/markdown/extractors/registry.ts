@@ -1,10 +1,11 @@
 import type { ApiExtractor } from './types.js';
 import { reactExtractor } from './react.js';
 import { vueExtractor } from './vue.js';
+import { cemExtractor } from './cem.js';
 import type { PluginHookHost } from '../../plugins.js';
 
-/** Built-in framework extractors, đăng ký trước các extractor do plugin đóng góp. */
-export const builtInExtractors: ApiExtractor[] = [reactExtractor, vueExtractor];
+/** Built-in framework extractors, registered before plugin contributions. Extension globs are disjoint. */
+export const builtInExtractors: ApiExtractor[] = [reactExtractor, vueExtractor, cemExtractor];
 
 /**
  * Danh sách extractor cho một lượt transform: built-ins + plugin-contributed.
