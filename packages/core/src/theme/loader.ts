@@ -129,6 +129,9 @@ export function loadThemeManifest(root: string, name: string): ThemeManifest {
   const pluginJs = ['plugin.ts', 'plugin.js', path.join('plugin', 'index.ts'), path.join('plugin', 'index.js')]
     .map((f) => path.join(root, f))
     .find((f) => fs.existsSync(f));
+  const hooksJs = ['hooks.ts', 'hooks.js', path.join('hooks', 'index.ts'), path.join('hooks', 'index.js')]
+    .map((f) => path.join(root, f))
+    .find((f) => fs.existsSync(f)) ?? null;
   return {
     name,
     root,
@@ -137,6 +140,7 @@ export function loadThemeManifest(root: string, name: string): ThemeManifest {
     layouts,
     locales: scanLocales(path.join(root, 'locales')),
     plugin: pluginJs ?? null,
+    hooks: hooksJs,
   };
 }
 
