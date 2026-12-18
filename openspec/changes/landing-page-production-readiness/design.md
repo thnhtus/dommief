@@ -2,64 +2,64 @@
 
 ## Context
 
-See proposal.md - Why. The current landing page is a single ad-hoc Astro file on `feat/astro-landing` (127 commits behind master), with WCAG contrast failures, placeholder links, missing infra files, and no CI/deploy. The fix is a production-readiness pass, not a redesign.
+Xem proposal.md - Why. Landing page hiện tại là một file Astro ad-hoc trên nhánh `feat/astro-landing` (lạc hậu 127 commit so với master), với lỗi contrast WCAG, link placeholder, thiếu file infra, và không có CI/deploy. Việc cần làm là production-readiness pass, không phải redesign.
 
 ## Goals / Non-Goals
 
 **Goals:**
-- Make the existing landing page production-ready (accessibility, content, infra, CI/deploy).
-- Rebase `feat/astro-landing` onto current master without losing the Astro page.
-- Keep the single-page Astro approach (no framework change).
+- Đưa landing page hiện tại đạt production-ready (accessibility, content, infra, CI/deploy).
+- Rebase `feat/astro-landing` lên master hiện tại mà không mất trang Astro.
+- Giữ cách tiếp cận single-page Astro (không đổi framework).
 
 **Non-Goals:**
-- Redesign the visual layout or color palette (keep the existing design language).
-- Add multi-page routing or a blog.
-- Migrate to a different SSG (Astro stays).
-- Write a full E2E visual regression suite (only a build + link smoke test).
+- Redesign layout visual hay color palette (giữ nguyên design language hiện có).
+- Thêm multi-page routing hay blog.
+- Migrate sang SSG khác (Astro vẫn dùng).
+- Viết full E2E visual regression suite (chỉ smoke test build + link).
 
 ## Decisions
 
-### D1: Keep Astro, single page
-Astro is already chosen and builds in 173ms. No reason to switch. Single `index.astro` with inline CSS keeps it self-contained and easy to edit. Alternative (multi-file components) adds complexity for a marketing page with no state.
+### D1: Giữ Astro, single page
+Astro đã được chọn và build trong 173ms. Không có lý do để đổi. Single `index.astro` với CSS inline giữ cho nó self-contained và dễ chỉnh sửa. Alternative (multi-file components) thêm complexity cho marketing page không có state.
 
-### D2: Contrast fixes via token usage, not palette change
-The palette (bone-white/abyssal-ink/bioluminescent-lime) is fine. The bug is *which* token is used for text on dark backgrounds. Fix: use `--color-bone-white` or `--color-paper` for text on dark; use `--color-abyssal-ink` for text/links on light. Keep tokens as-is.
+### D2: Sửa contrast qua token usage, không đổi palette
+Palette (bone-white/abyssal-ink/bioluminescent-lime) ổn. Lỗi là *token nào* được dùng cho text trên nền tối. Fix: dùng `--color-bone-white` hoặc `--color-paper` cho text trên nền tối; dùng `--color-abyssal-ink` cho text/link trên nền sáng. Giữ nguyên tokens.
 
-### D3: Links as real URLs
-Replace all `href="#"` with real destinations: GitHub repo URL, docs site URL (GitHub Pages or Vercel), MIT license file. Use constants at the top of the Astro frontmatter for maintainability.
+### D3: Link là URL thật
+Thay tất cả `href="#"` bằng destination thật: GitHub repo URL, docs site URL (GitHub Pages hoặc Vercel), MIT license file. Dùng const ở đầu Astro frontmatter để dễ maintain.
 
-### D4: Restore infra from master scaffold + merge
-The branch deleted master's scaffold files (astro.config.mjs, tsconfig.json, public/, .gitignore, package-lock.json). Restore them from master via `git checkout master -- landing/...` then cherry-pick the Astro page changes, resolving conflicts. This keeps the branch compatible with master's tooling.
+### D4: Khôi phục infra từ master scaffold + merge
+Nhánh đã xóa file scaffold của master (astro.config.mjs, tsconfig.json, public/, .gitignore, package-lock.json). Khôi phục chúng từ master qua `git checkout master -- landing/...` rồi cherry-pick thay đổi trang Astro, resolve conflicts. Giữ nhánh tương thích với tooling của master.
 
 ### D5: Deploy target — Vercel (static)
-Vercel auto-detects Astro and needs zero config. Alternative: GitHub Pages requires base path config. Vercel is simpler and matches the commit message "relax Node engine for landing to match Vercel".
+Vercel auto-detect Astro và không cần config. Alternative: GitHub Pages cần config base path. Vercel đơn giản hơn và khớp với commit message "relax Node engine for landing to match Vercel".
 
 ### D6: CI integration
-Add a `landing` job to `.github/workflows/ci.yml` that runs `pnpm -C landing install && pnpm -C landing build` (or `npm ci` + `npm run build`). Fail on build errors. No deploy in CI (Vercel handles deploy via git integration).
+Thêm job `landing` vào `.github/workflows/ci.yml` chạy `pnpm -C landing install && pnpm -C landing build` (hoặc `npm ci` + `npm run build`). Fail khi build lỗi. Không deploy trong CI (Vercel xử lý deploy qua git integration).
 
 ### D7: Smoke test
-A small bash/node script in `landing/scripts/` (or root `tests/`) that greps the built HTML for required strings (hero headline, install command, nav links) and asserts zero `href="#"`. Run in CI after build. Not a full Playwright suite.
+Script node nhỏ trong `landing/scripts/` (hoặc root `tests/`) grep built HTML cho các string bắt buộc (hero headline, install command, nav links) và assert zero `href="#"`. Chạy trong CI sau build. Không phải full Playwright suite.
 
-### D8: Version string strategy
-Remove the hardcoded "dommief 1.0 ships." newsroom card or replace with a generic "Latest release" that links to GitHub releases. Avoid hardcoding versions that drift. Alternatively, inject version from `package.json` at build time via Astro frontmatter.
+### D8: Chiến lược version string
+Xóa newsroom card "dommief 1.0 ships." hardcoded hoặc thay bằng "Latest release" link tới GitHub releases. Tránh hardcode version dễ drift. Alternative: inject version từ `package.json` lúc build qua Astro frontmatter.
 
 ## Risks / Trade-offs
 
-- [Branch divergence] Rebase may conflict with master's scaffold. Mitigation: use `git checkout master -- landing/` for scaffold files, then apply the Astro page diff manually.
-- [Font availability] Aspekta is not on Google Fonts; falls back to system-ui. Mitigation: self-host Aspekta or accept fallback. Low priority.
-- [Vercel account] Requires Vercel project setup (manual, one-time). Mitigation: document steps; Vercel auto-detects Astro.
-- [Test coverage] Smoke test is shallow. Mitigation: acceptable for a marketing page; visual QA is manual.
+- [Branch divergence] Rebase có thể conflict với scaffold của master. Mitigation: dùng `git checkout master -- landing/` cho scaffold files, rồi apply diff trang Astro thủ công.
+- [Font availability] Aspekta không có trên Google Fonts; fallback system-ui. Mitigation: self-host Aspekta hoặc chấp nhận fallback. Ưu tiên thấp.
+- [Vercel account] Cần setup Vercel project (manual, one-time). Mitigation: document các bước; Vercel auto-detect Astro.
+- [Test coverage] Smoke test shallow. Mitigation: chấp nhận được cho marketing page; visual QA là manual.
 
 ## Migration Plan
 
-1. Restore scaffold files from master.
-2. Rebase `feat/astro-landing` onto master (or merge master into branch).
-3. Apply contrast, link, content fixes to `index.astro`.
-4. Add CI job + smoke test.
-5. Connect Vercel project to the repo (manual, one-time).
-6. Merge branch to master via PR.
+1. Khôi phục scaffold files từ master.
+2. Rebase `feat/astro-landing` lên master (hoặc merge master vào branch).
+3. Apply fix contrast, link, content vào `index.astro`.
+4. Thêm CI job + smoke test.
+5. Connect Vercel project với repo (manual, one-time).
+6. Merge branch vào master qua PR.
 
 ## Open Questions
 
-- Should the newsroom card be removed entirely or kept with a dynamic version? (Deferrable; recommend remove for v1.)
-- Should fonts be self-hosted? (Deferrable; accept Google Fonts fallback for now.)
+- Newsroom card nên xóa hoàn toàn hay giữ với version động? (Deferrable; recommend xóa cho v1.)
+- Fonts nên self-host? (Deferrable; chấp nhận Google Fonts fallback cho giờ.)

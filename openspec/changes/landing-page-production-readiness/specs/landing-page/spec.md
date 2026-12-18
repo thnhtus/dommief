@@ -2,132 +2,132 @@
 
 ## Purpose
 
-The landing page is the public marketing site for dommief, hosted as a static Astro build. It communicates what dommief is, how to install it, and where to find documentation and source code, while meeting accessibility, responsive, and production-readiness standards.
+Landing page là marketing site công khai của dommief, được host dưới dạng static Astro build. Nó truyền tải dommief là gì, cách cài đặt, và nơi tìm tài liệu cùng source code, đồng thời đáp ứng các chuẩn accessibility, responsive, và production-readiness.
 
 ## ADDED Requirements
 
-### Requirement: Hero section communicates product value
+### Requirement: Hero section truyền tải giá trị sản phẩm
 
-The landing page SHALL render a hero section containing the product name, a concise value proposition, the install command `npm install -D dommief`, and a primary call-to-action linking to the documentation.
+Landing page SHALL render hero section chứa tên sản phẩm, value proposition ngắn gọn, install command `npm install -D dommief`, và call-to-action chính link tới tài liệu.
 
-#### Scenario: First visit
+#### Scenario: Lần đầu truy cập
 
-- **WHEN** a visitor loads the landing page
-- **THEN** the hero displays the headline, subtitle, install snippet, and a docs link
+- **WHEN** khách truy cập load landing page
+- **THEN** hero hiển thị headline, subtitle, install snippet, và docs link
 
-#### Scenario: Install command is copyable
+#### Scenario: Install command có thể copy
 
-- **WHEN** the install command is shown
-- **THEN** it appears in a `<code>` element with the exact text `npm install -D dommief`
+- **WHEN** install command được hiển thị
+- **THEN** nó xuất hiện trong `<code>` element với đúng text `npm install -D dommief`
 
-### Requirement: Navigation links point to real destinations
+### Requirement: Navigation links trỏ tới destination thật
 
-Every navigation, footer, and in-content link SHALL resolve to a real URL or route; no `href="#"` placeholders may remain in the rendered page.
+Mọi navigation, footer, và in-content link SHALL trỏ tới URL hoặc route thật; không được còn placeholder `href="#"` nào trong rendered page.
 
 #### Scenario: Nav links
 
-- **WHEN** the page is rendered
-- **THEN** Docs, GitHub, and footer links have non-empty `href` values pointing to valid destinations
+- **WHEN** page được render
+- **THEN** Docs, GitHub, và footer links có `href` khác rỗng trỏ tới destination hợp lệ
 
-#### Scenario: No placeholder anchors
+#### Scenario: Không còn placeholder anchors
 
-- **WHEN** the built HTML is scanned
-- **THEN** zero anchors with `href="#"` exist
+- **WHEN** built HTML được scan
+- **THEN** không còn anchor nào với `href="#"`
 
-### Requirement: Accessibility and contrast
+### Requirement: Accessibility và contrast
 
-The landing page SHALL meet WCAG 2.1 AA contrast ratios (minimum 4.5:1 for normal text, 3:1 for large text and UI components), provide a skip-to-content link, semantic landmarks (`main`, `nav`, `footer`), visible focus indicators, and respect `prefers-reduced-motion`.
+Landing page SHALL đáp ứng tỷ lệ contrast WCAG 2.1 AA (tối thiểu 4.5:1 cho normal text, 3:1 cho large text và UI components), cung cấp skip-to-content link, semantic landmarks (`main`, `nav`, `footer`), focus indicators rõ ràng, và tôn trọng `prefers-reduced-motion`.
 
-#### Scenario: Text contrast on dark background
+#### Scenario: Text contrast trên nền tối
 
-- **WHEN** body or secondary text is rendered on the dark hero or section backgrounds
-- **THEN** its contrast ratio against the background is at least 4.5:1
+- **WHEN** body hoặc secondary text được render trên nền hero hoặc section tối
+- **THEN** tỷ lệ contrast với nền tối thiểu 4.5:1
 
-#### Scenario: Text contrast on light background
+#### Scenario: Text contrast trên nền sáng
 
-- **WHEN** nav links or secondary text are rendered on the light background
-- **THEN** its contrast ratio against the background is at least 4.5:1
+- **WHEN** nav links hoặc secondary text được render trên nền sáng
+- **THEN** tỷ lệ contrast với nền tối thiểu 4.5:1
 
 #### Scenario: Keyboard navigation
 
-- **WHEN** a keyboard user tabs through the page
-- **THEN** a skip link becomes visible, focus order is logical, and focus indicators are clearly visible
+- **WHEN** keyboard user tab qua page
+- **THEN** skip link hiện ra, focus order hợp lý, và focus indicators rõ ràng
 
 #### Scenario: Reduced motion
 
-- **WHEN** the user has `prefers-reduced-motion: reduce` enabled
-- **THEN** all animations and transitions are disabled
+- **WHEN** user bật `prefers-reduced-motion: reduce`
+- **THEN** tất cả animation và transition bị tắt
 
 ### Requirement: Responsive layout
 
-The landing page SHALL be usable at viewport widths from 320px to 1440px+, with no horizontal overflow, readable text, and a navigation that adapts to small screens.
+Landing page SHALL dùng được ở viewport width từ 320px đến 1440px+, không horizontal overflow, text đọc được, và navigation thích ứng trên màn nhỏ.
 
 #### Scenario: Mobile viewport
 
-- **WHEN** the page is viewed at 390px width
-- **THEN** content stacks vertically, the nav is usable (collapsed or wrapped), and no horizontal scroll appears
+- **WHEN** page được xem ở width 390px
+- **THEN** content stack dọc, nav dùng được (collapse hoặc wrap), và không có horizontal scroll
 
 #### Scenario: Desktop viewport
 
-- **WHEN** the page is viewed at 1440px width
-- **THEN** content is constrained to a readable max-width and multi-column layouts display side-by-side
+- **WHEN** page được xem ở width 1440px
+- **THEN** content giới hạn ở max-width đọc được và layout nhiều cột hiển thị cạnh nhau
 
-### Requirement: Content accuracy
+### Requirement: Content chính xác
 
-All version numbers, dates, and product claims on the landing page SHALL match the current published release and verified facts. Section counters SHALL be consistent.
+Mọi version number, date, và product claim trên landing page SHALL khớp với release công bố hiện tại và facts đã xác minh. Section counters SHALL nhất quán.
 
 #### Scenario: Version string
 
-- **WHEN** the newsroom or hero mentions a release version
-- **THEN** it matches the latest published dommief version (or is removed if no release exists)
+- **WHEN** newsroom hoặc hero nhắc tới release version
+- **THEN** nó khớp với version dommief công bố mới nhất (hoặc bị xóa nếu chưa có release)
 
 #### Scenario: Section numbering
 
-- **WHEN** section counters are displayed
-- **THEN** they are sequential and consistent (e.g., 01/04 through 04/04)
+- **WHEN** section counters được hiển thị
+- **THEN** chúng tuần tự và nhất quán (vd: 01/04 đến 04/04)
 
-### Requirement: SEO and document metadata
+### Requirement: SEO và document metadata
 
-The landing page SHALL include a unique `<title>`, meta description, `lang` attribute, and favicon.
+Landing page SHALL có `<title>` duy nhất, meta description, `lang` attribute, và favicon.
 
 #### Scenario: Document head
 
-- **WHEN** the page is built
-- **THEN** the HTML contains `<html lang="en">`, a non-empty title, meta description, and a favicon link
+- **WHEN** page được build
+- **THEN** HTML chứa `<html lang="en">`, title khác rỗng, meta description, và favicon link
 
-### Requirement: Reproducible build and project structure
+### Requirement: Reproducible build và project structure
 
-The `landing/` directory SHALL be a self-contained Astro project with `package.json`, `package-lock.json`, `astro.config.mjs`, `tsconfig.json`, `.gitignore`, and `public/` assets. Dependencies SHALL install and build without errors.
+Thư mục `landing/` SHALL là một Astro project self-contained với `package.json`, `package-lock.json`, `astro.config.mjs`, `tsconfig.json`, `.gitignore`, và `public/` assets. Dependencies SHALL install và build không lỗi.
 
-#### Scenario: Clean install and build
+#### Scenario: Clean install và build
 
-- **WHEN** `npm ci` and `npm run build` are run in `landing/`
-- **THEN** the build completes successfully and produces `dist/index.html`
+- **WHEN** `npm ci` và `npm run build` được chạy trong `landing/`
+- **THEN** build hoàn tất thành công và tạo ra `dist/index.html`
 
-#### Scenario: Generated files ignored
+#### Scenario: Generated files được ignore
 
-- **WHEN** git status is checked in `landing/`
-- **THEN** `.astro/` and `dist/` are ignored and not shown as untracked
+- **WHEN** git status được kiểm tra trong `landing/`
+- **THEN** `.astro/` và `dist/` được ignore và không hiện là untracked
 
-### Requirement: CI and deployment
+### Requirement: CI và deployment
 
-The landing page SHALL be built in CI and deployed to a static host. The deploy target and workflow SHALL be documented.
+Landing page SHALL được build trong CI và deploy lên static host. Deploy target và workflow SHALL được document.
 
 #### Scenario: CI build
 
-- **WHEN** a change touches `landing/`
-- **THEN** CI runs the landing build and fails on errors
+- **WHEN** một thay đổi chạm vào `landing/`
+- **THEN** CI chạy landing build và fail khi có lỗi
 
 #### Scenario: Production deployment
 
-- **WHEN** changes are merged to the deploy branch
-- **THEN** the landing site is deployed to a public URL (Vercel or GitHub Pages)
+- **WHEN** changes được merge vào nhánh deploy
+- **THEN** landing site được deploy lên public URL (Vercel hoặc GitHub Pages)
 
-### Requirement: Smoke test for the landing page
+### Requirement: Smoke test cho landing page
 
-A basic automated test SHALL verify the built landing page contains key content and has no broken internal links.
+Một automated test cơ bản SHALL xác minh built landing page chứa key content và không có broken internal links.
 
 #### Scenario: Build output smoke test
 
-- **WHEN** the smoke test runs against `landing/dist/`
-- **THEN** it asserts the hero headline, install command, and nav links are present, and that no `href="#"` placeholders remain
+- **WHEN** smoke test chạy trên `landing/dist/`
+- **THEN** nó assert hero headline, install command, và nav links có mặt, và không còn placeholder `href="#"`
