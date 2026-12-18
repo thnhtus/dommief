@@ -1,0 +1,35 @@
+schema: spec-driven
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+context: |
+  Dommief is a static site generator for technical documentation, built on
+  React, Vite, and Markdown. It aims to replace dumi for component libraries
+  while staying a lightweight Vite-native docs/demo generator.
+  Stack: TypeScript, pnpm (Node >= 22), React 19, Vite 8, React Router 8,
+  unified/remark/rehype markdown pipeline, shiki, minisearch, zod.
+  Packages: packages/core (core library, CLI, Vite plugins, markdown pipeline),
+  packages/theme-default (default theme components), examples/docs (demo site),
+  landing/ (Astro marketing site).
+  Build: pnpm typecheck && pnpm lint && pnpm test. Test framework: vitest.
+  Do not modify knowledge files unless explicitly requested.
+  Prefer existing project patterns over introducing new conventions.
+  Communicate in Vietnamese when interacting with the user.
+
+# Per-artifact rules (optional)
+rules:
+  proposal:
+    - Keep proposals under 500 words
+    - Always state what is out of scope
+  tasks:
+    - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+operations:
+  apply:
+    guidance:
+      - Keep test summaries concise
+  archive:
+    guidance:
+      - Summarize the archive outcome before finishing

@@ -18,11 +18,10 @@ export default tseslint.config(
       'tests/fixtures/**',
       'playwright-report/**',
       'test-results/**',
-      'docs/tasks/**',
-      // Harness/tooling, không phải sản phẩm dommief (tsconfig.json cũng chỉ `include` `packages/*/src`
-      // — scripts/ là spec-harness project-agnostic, .claude/ là skill tooling).
+      // Tooling/agent config, không phải sản phẩm dommief.
       'scripts/**',
       '.claude/**',
+      'openspec/**',
     ],
   },
   js.configs.recommended,
@@ -43,7 +42,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.{js,mjs}', '*.config.{js,mjs,ts}'],
+    files: ['*.config.{js,mjs,ts}'],
     languageOptions: { globals: globals.node },
   },
   {

@@ -1,3 +1,0 @@
-[
-  { "name": "<service-name>", "url": "https://<api-host>/<service>-doc/swagger" }
-]
