@@ -15,3 +15,4 @@ export { createLogger } from './log.js';
 export type { Logger } from './log.js';
 export { buildSearchIndex, createMiniSearchConfig, INDEX_BUDGET_BYTES_PER_PAGE } from './search.js';
 export type { BuildSearchIndexOptions, BuildSearchIndexResult, MiniSearchConfig, SearchDocument } from './search.js';
+export { libraryPreset, type LibraryConfig } from './presets/library.js';
