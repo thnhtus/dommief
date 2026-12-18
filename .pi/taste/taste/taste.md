@@ -1,10 +1,16 @@
 # Taste
 - Wants dommief to satisfy both goals: replace dumi for component libraries and remain a lightweight Vite-native docs/demo site generator; keep core lightweight and implement component-library features via first-party plugins/presets/config (`preset: 'library' | 'docs'`). Confidence: 0.8
-- When wrapping up work, prefers committing and pushing all current changes (including already-tracked generated files) in one go, but excludes unrelated `.pi/taste` changes. Confidence: 0.8
-- Prefers spawning agents to execute all remaining phases/work in parallel (one agent per phase, each in its own worktree) rather than sequentially. Confidence: 0.9
-- Communicates with Claude in Vietnamese. Confidence: 0.75
-- When told to continue, expects the assistant to keep working autonomously through all remaining issues/phases to completion rather than stopping after each one to ask which to do next. Confidence: 0.8
+- When wrapping up work, prefers committing and pushing all current changes (including already-tracked generated files) in one go, but excludes unrelated `.pi/taste` changes. Confidence: 0.85
+- Wants issue work closed out end-to-end in one shot: verify the fixes satisfy the issues, commit + push, then close the corresponding GitHub issues (using the Orca triage bot via orchestration handoff when relevant) — without stopping to ask permission between steps. Confidence: 0.7
+- Prefers spawning agents to execute all remaining phases/work in parallel (one agent per phase) rather than sequentially. Confidence: 0.9
+- When parallelizing with agents, prefers them to work directly on `master` with disjoint file sets and NOT commit themselves — the main assistant runs the full gate (typecheck/test/lint) afterwards, then commits in logical groups per change set. Confidence: 0.8
+- Communicates with Claude in Vietnamese. Confidence: 0.8
+- When told to continue, expects the assistant to keep working autonomously through all remaining issues/phases to completion rather than stopping after each one to ask which to do next. Confidence: 0.85
 - Uses a "quick task" as a gating/checkpoint step between phases of work. Confidence: 0.7
 - Prioritizes shipping a usable/working state over exhaustive completion; avoids scope creep and stops when remaining items are non-blocking. Confidence: 0.8
 - When asked to merge a PR, expects the assistant to perform the merge directly (not just create/open the PR), clean up the feature branch locally and remotely, and then proceed to the next task without asking for confirmation. Confidence: 0.9
-- Prefers CI workflows to be triggered manually (workflow_dispatch) rather than automatically on push/pull_request. Confidence: 0.8
+- Prefers CI workflows to be triggered manually (workflow_dispatch) rather than automatically on push/pull_request. Confidence: 0.85
+- Uses dommief partly as a learning project: wants to understand build tools, MDX/Markdown parsing, routing, and SSG by implementing one feature end-to-end (spec → config → build → SSR → client → test → release) rather than receiving abstract overviews. Confidence: 0.5
+- Wants work tracked as GitHub issues on the repo — an epic plus numbered sub-issues (e.g. DM-900 epic, DM-901…DM-908) grouped under a milestone (v0.2.0) — rather than only a plan in chat. Confidence: 0.8
+- Wants the plan itself persisted in the repo (docs folder, self-documenting) with per-task detail living in the issue bodies; will push back when scope descriptions are too thin to implement from ("sao phần mô tả phạm vi ngắn vậy? có thật sự đầy đủ để làm chưa") — expects issue bodies to carry verified file paths, concrete functions, acceptance criteria and test plans, with assumptions checked against the actual codebase and unverified ones flagged explicitly. Confidence: 0.8
+- For each published release, also cuts an annotated git tag pointing at the merge/release commit and creates a matching GitHub Release (not just bumping version + npm publish). Confidence: 0.65

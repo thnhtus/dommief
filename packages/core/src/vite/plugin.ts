@@ -19,6 +19,38 @@ import { computePipelineHash, computeRoutesHash, type TransformCache } from '../
 // `TypeError: dispatcher.getOwner is not a function` (đã bắt trực tiếp, không phải suy đoán).
 import { PREFERS_COLOR_ATTR, PREFERS_COLOR_BOOT_SCRIPT, resolveConfiguredColor, type PrefersColorValue } from '../prefers-color.js';
 
+// PRD §1: Peer dependency compatibility — cho phép React 18/19, React Router 7/8.
+const PEER_DEPS: Record<string, string[]> = {
+  react: ['^18', '^19'],
+  'react-dom': ['^18', '^19'],
+  'react-router': ['^7', '^8'],
+};
+
+function checkPeerDeps(root: string): string[] {
+  const warnings: string[] = [];
+  try {
+    const pkgPath = path.join(root, 'package.json');
+    if (!fs.existsSync(pkgPath)) return warnings;
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    const installed: Record<string, string> = { ...pkg.dependencies, ...pkg.devDependencies };
+    for (const [name, allowedMajors] of Object.entries(PEER_DEPS)) {
+      const version = installed[name];
+      if (!version) continue; // not installed — will fail at runtime, not our concern
+      // Extract major from semver (^19.0.0 → 19)
+      const major = version.replace(/^\^|~/, '').split('.').split('-')[0];
+      const isCompatible = allowedMajors.some((m) => major.startsWith(m.replace(/^\^/, '')));
+      if (!isCompatible) {
+        warnings.push(
+          `dommief: peer dep "${name}@${version}" không tương thích (kỳ vọng ${allowedMajors.join(' hoặc ')}). Dommief có thể không hoạt động đúng.`,
+        );
+      }
+    }
+  } catch {
+    // ignore parse errors — don't block build
+  }
+  return warnings;
+}
+
 const demoRegistry = new Map<string, string>();
 
 export interface DommiefPluginOptions {
@@ -55,16 +87,22 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
         const config = await loadConfig(opts.root);
         loaded = { config, host: createPluginHost(config.plugins ?? []) };
       }
+      // PRD §1: check peer deps — warn, không block
+      const peerWarnings = checkPeerDeps(opts.root);
+      for (const w of peerWarnings) console.warn(w);
       const aliases = buildAliasChain(opts.root, loaded.config);
       // `package.json` export `./theme-api` trỏ `dist/theme-api.js`; theme (vd theme-default) import
       // `dommief/theme-api` phải trúng file NGUỒN mà entry-client/entry-server import (resolveClientFile
       // luôn chọn source), nếu không sẽ ra 2 module khác nhau → `SiteContext` khác nhau →
       // `useSiteData()`/`useNavData()` trong theme luôn rỗng (xem paths.ts).
       aliases['dommief/theme-api'] = resolveThemeApiFile();
+      // PRD §12: merge user's `vite` passthrough config
+      const userVite = loaded.config.vite ?? {};
       return {
         base: loaded.config.base,
         resolve: { dedupe: ['react', 'react-dom', 'react-router'], alias: aliases },
         ssr: { noExternal: ['dommief'] },
+        ...userVite,
       };
     },
     resolveId(id, importer) {

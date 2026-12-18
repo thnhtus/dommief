@@ -64,6 +64,9 @@ export const ConfigSchema = z
       .default({ shiki: { themes: { light: 'github-light', dark: 'github-dark' } }, lineNumbers: false }),
     /** Search index (DM-801). */
     search: z.object({ enabled: z.boolean().default(true) }).default({ enabled: true }),
+    /** Escape hatch: merge trực tiếp vào Vite config — cho phép thêm plugin/dép tuỳ ý.
+     *  Không validate schema (unknown keys OK). (PRD §12, config schema passthrough) */
+    vite: z.record(z.unknown()).optional(),
     plugins: z.array(z.any()).default([]),
   })
   .strict();
@@ -78,6 +81,7 @@ export interface ResolvedConfig extends RouteConfig {
   description?: string;
   base: string;
   outDir: string;
+  srcDir: string;
   themeConfig: Record<string, unknown>;
   theme: string;
   ssg: { concurrency: number; exclude: string[]; noEmit: string[] };
@@ -89,6 +93,8 @@ export interface ResolvedConfig extends RouteConfig {
   search: { enabled: boolean };
   markdown: { shiki: false | { themes: { light: string; dark: string } }; lineNumbers: boolean };
   plugins?: DommiefPlugin[];
+  /** Vite passthrough: merge trực tiếp vào Vite config (PRD §12). */
+  vite?: Record<string, unknown>;
 }
 
 export interface ResolveOptions {
@@ -191,6 +197,7 @@ export function resolveConfig(userConfig: UserConfig, opts: ResolveOptions): Res
     search: c.search,
     markdown: c.markdown,
     plugins: (c.plugins ?? []) as DommiefPlugin[],
+    vite: c.vite,
   };
   if (c.description !== undefined) config.description = c.description;
   return config;
