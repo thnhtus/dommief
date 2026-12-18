@@ -83,6 +83,11 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
     return loaded;
   });
 
+  // PRD §2: When middlewareOnly, user handles markdown rendering themselves.
+  // Skip .md transform, virtual:dommief-demo, entry point injection, and HTML transform.
+  // Keep routesPlugin (search index) and searchIndexPlugin only.
+  const skipMarkdown = () => loaded?.config.middlewareOnly === true;
+
   const markdownPlugin: Plugin = {
     name: 'dommief:markdown',
     enforce: 'pre',
@@ -110,6 +115,7 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
       };
     },
     resolveId(id, importer) {
+      if (skipMarkdown()) return null;
       if (id === 'dommief/client') return resolveClientFile('index.tsx');
       const bare = id.replace(/^\//, '');
       if (bare === 'virtual:dommief/entry') return '\0virtual:dommief/entry';
@@ -126,6 +132,7 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
       return null;
     },
     async load(id) {
+      if (skipMarkdown()) return null;
       if (id.startsWith('\0virtual:dommief-demo/')) {
         const demoId = id.slice('\0virtual:dommief-demo/'.length);
         const source = demoRegistry.get(demoId) ?? 'export default function Demo(){ return null; }';
@@ -178,6 +185,7 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
     },
     // order 'pre': script chèn ở đây phải đi qua bước bundle HTML của Vite, nếu không build không có JS.
     transformIndexHtml: { order: 'pre', handler(html) {
+      if (skipMarkdown()) return html; // middleware-only: skip entry injection & theme scripts
       const title = state.config().title;
       let out = html;
       if (!/<title>/.test(out)) out = out.replace('<head>', `<head><title>${title}</title>`);
@@ -201,6 +209,7 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
       return out;
     } },
     configureServer(server) {
+      if (skipMarkdown()) return; // middleware-only: no theme hot-reload needed
       // DM-502: thêm/xoá file trong `.dommief/theme/**` phải đăng ký lại alias KHÔNG restart server.
       // Alias cũ đã bị các module khác import tĩnh ⇒ không cách nào HMR theo chuẩn, phải full-reload.
       const localThemeDir = winPath(path.resolve(opts.root, '.dommief', 'theme')) + '/';
@@ -213,5 +222,9 @@ export function dommiefPlugin(opts: DommiefPluginOptions) {
       server.watcher.on('unlink', (f) => { if (winPath(f).startsWith(localThemeDir)) update(); });
     },
   };
+  // PRD §2: middleware-only mode — skip markdown pipeline, keep only routes + search index
+  if (loaded?.config.middlewareOnly) {
+    return [dommiefRoutesPlugin(state), dommiefSearchIndexPlugin(state)] as Plugin[];
+  }
   return [markdownPlugin, dommiefRoutesPlugin(state), dommiefSitePlugin(state), dommiefSearchIndexPlugin(state)] as Plugin[];
 }

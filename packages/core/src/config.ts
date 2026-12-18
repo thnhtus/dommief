@@ -48,6 +48,8 @@ export const ConfigSchema = z
     /** Kiểm link nội bộ chết lúc build (DM-410). `--no-link-check` tắt. */
     linkCheck: z.boolean().default(true),
     dev: z.object({ port: z.number().int().positive().default(5173) }).default({ port: 5173 }),
+    /** PRD §2: chạy như Vite middleware (không mở port riêng) khi nhúng vào framework khác. */
+    middlewareOnly: z.boolean().default(false),
     /** sitemap.xml + robots.txt (DM-708, CONFIG §1.5). `false` (mặc định) = không phát; khai
      * object thì `hostname` BẮT BUỘC (không đoán domain). */
     sitemap: z
@@ -88,6 +90,7 @@ export interface ResolvedConfig extends RouteConfig {
   cache: boolean;
   linkCheck: boolean;
   dev: { port: number };
+  middlewareOnly: boolean;
   sitemap: false | { hostname: string; exclude: string[] };
   robots: boolean;
   search: { enabled: boolean };
@@ -192,6 +195,7 @@ export function resolveConfig(userConfig: UserConfig, opts: ResolveOptions): Res
     cache: c.cache,
     linkCheck: c.linkCheck,
     dev: c.dev,
+    middlewareOnly: c.middlewareOnly,
     sitemap: c.sitemap,
     robots: c.robots ?? c.sitemap !== false,
     search: c.search,
