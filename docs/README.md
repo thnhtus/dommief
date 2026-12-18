@@ -1,1 +1,1 @@
-# docs/ — active OpenSpec changes and product docs
+# docs/ — active project docs and ADRs (specs live under openspec/)
