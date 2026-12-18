@@ -20,13 +20,13 @@ import { computePipelineHash, computeRoutesHash, type TransformCache } from '../
 import { PREFERS_COLOR_ATTR, PREFERS_COLOR_BOOT_SCRIPT, resolveConfiguredColor, type PrefersColorValue } from '../prefers-color.js';
 
 // PRD §1: Peer dependency compatibility — cho phép React 18/19, React Router 7/8.
-const PEER_DEPS: Record<string, string[]> = {
+export const PEER_DEPS: Record<string, string[]> = {
   react: ['^18', '^19'],
   'react-dom': ['^18', '^19'],
   'react-router': ['^7', '^8'],
 };
 
-function checkPeerDeps(root: string): string[] {
+export function checkPeerDeps(root: string): string[] {
   const warnings: string[] = [];
   try {
     const pkgPath = path.join(root, 'package.json');
@@ -35,14 +35,18 @@ function checkPeerDeps(root: string): string[] {
     const installed: Record<string, string> = { ...pkg.dependencies, ...pkg.devDependencies };
     for (const [name, allowedMajors] of Object.entries(PEER_DEPS)) {
       const version = installed[name];
-      if (!version) continue; // not installed — will fail at runtime, not our concern
-      // Extract major from semver (^19.0.0 → 19)
-      const major = version.replace(/^\^|~/, '').split('.').split('-')[0];
-      const isCompatible = allowedMajors.some((m) => major.startsWith(m.replace(/^\^/, '')));
+      if (!version) {
+        warnings.push(`[dommief] Peer dep "${name}" không tìm thấy trong package.json (kỳ vọng ${allowedMajors.join(' hoặc ')}).`);
+        continue;
+      }
+      // Extract major number: strip ^~>=< then parse
+      const cleanVer = version.replace(/^[\^~>=<]+/, '');
+      const majorMatch = cleanVer.match(/^(\d+)/);
+      if (!majorMatch) continue; // không phải semver, skip
+      const major = majorMatch[1];
+      const isCompatible = allowedMajors.some((m) => m.replace(/^\^/, '') === major);
       if (!isCompatible) {
-        warnings.push(
-          `dommief: peer dep "${name}@${version}" không tương thích (kỳ vọng ${allowedMajors.join(' hoặc ')}). Dommief có thể không hoạt động đúng.`,
-        );
+        warnings.push(`[dommief] Peer dep "${name}@${version}" không tương thích (kỳ vọng ${allowedMajors.join(' hoặc ')}). Dommief có thể không hoạt động đúng.`);
       }
     }
   } catch {
